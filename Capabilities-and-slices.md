@@ -8,8 +8,8 @@ A capability owns one user scenario of a screen: a like, a search, a tile of a d
     <th>iOS</th>
   </tr>
   <tr>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-android.webp" width="280" alt="The dashboard on Android: two tiles load the weather and the open tasks, and one button refreshes both"></a></td>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-ios.webp" width="280" alt="The dashboard on iOS: the same tiles and the same refresh"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-android.webp" width="280" alt="The dashboard on Android: two tiles load the weather and the open tasks, and one button refreshes both"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-ios.webp" width="280" alt="The dashboard on iOS: the same tiles and the same refresh"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
   </tr>
 </table>
 

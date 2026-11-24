@@ -10,8 +10,8 @@ Capsa has two hosts. `CapsaViewModel` lives in an AndroidX `ViewModel`, and `rem
     <th>iOS</th>
   </tr>
   <tr>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/like-android.webp" width="280" alt="The like screen on Android: a tap turns the heart red at once, and with the server off the like rolls back after the retries"></a></td>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/like-ios.webp" width="280" alt="The like screen on iOS: the same heart, the same retries, and the same rollback"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/like-android.webp" width="280" alt="The like screen on Android: a tap turns the heart red at once, and with the server off the like rolls back after the retries"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/like-ios.webp" width="280" alt="The like screen on iOS: the same heart, the same retries, and the same rollback"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/like-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
   </tr>
 </table>
 

@@ -8,8 +8,8 @@ On this page you build the counter of the demo app: a number and three buttons. 
     <th>iOS</th>
   </tr>
   <tr>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-android.webp" width="280" alt="The counter on Android: taps on plus and minus change the number, Reset brings it back to zero"></a></td>
-    <td><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-ios.webp" width="280" alt="The counter on iOS: the same screen and the same taps"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-android.webp" width="280" alt="The counter on Android: taps on plus and minus change the number, Reset brings it back to zero"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-ios.webp" width="280" alt="The counter on iOS: the same screen and the same taps"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
   </tr>
 </table>
 
