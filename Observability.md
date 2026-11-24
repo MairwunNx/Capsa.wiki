@@ -72,7 +72,7 @@ The runtime keeps the last 32 events apart from the journal, in every build. Whe
 | `onWorkFailed(capability, key, error)` | A work threw, and `onError` turned the error into a signal |
 | `onSignalDropped(capability, key, signal)` | A cancelled work answered, and the runtime threw the answer away |
 
-A host already has an observer: the journal. Wrap it, so the journal stays. This observer counts the failed works for a dashboard of metrics and hands every event to the journal:
+A host already has an observer: the journal. `CapsaObserver.of` puts yours next to it, so the journal stays. This observer counts the failed works for a dashboard of metrics:
 
 ```kotlin
 import com.mairwunnx.capsa.CapsaConfig
@@ -81,9 +81,8 @@ import com.mairwunnx.capsa.WorkKey
 import com.mairwunnx.capsa.viewmodel.CapsaViewModel
 import kotlinx.coroutines.flow.StateFlow
 
-class WorkFailures(private val journal: CapsaObserver, private val metrics: Metrics) : CapsaObserver by journal {
+class WorkFailures(private val metrics: Metrics) : CapsaObserver {
     override fun onWorkFailed(capability: String, key: WorkKey, error: Throwable) {
-        journal.onWorkFailed(capability, key, error)
         metrics.count("capsa.$capability.${key.name}.failed")
     }
 }
@@ -94,11 +93,11 @@ class SearchViewModel(ports: SearchPorts, metrics: Metrics) : CapsaViewModel(con
 
 private fun withWorkFailures(metrics: Metrics): CapsaConfig {
     val config = CapsaViewModel.defaultConfig()
-    return config.copy(observer = WorkFailures(journal = config.observer, metrics = metrics))
+    return config.copy(observer = CapsaObserver.of(config.observer, WorkFailures(metrics)))
 }
 ```
 
-`defaultConfig()` holds the journal and the work dispatcher of the host, and `copy` changes only the observer. With `rememberCapsa`, take `CapsaScope.defaultConfig()` the same way. A host with a logger of its own passes it: `defaultConfig(logger)`.
+`defaultConfig()` holds the journal and the work dispatcher of the host, and `copy` changes only the observer. `CapsaObserver.of` passes every event to each observer in the order given. An exception in one of them doesn’t keep the event from the others. With `rememberCapsa`, take `CapsaScope.defaultConfig()` the same way. A host with a logger of its own passes it: `defaultConfig(logger)`.
 
 Keep an observer fast. The runtime calls it on the coroutine that processes facts, so a slow observer holds up the whole screen. `onWorkFailed` is the exception: it runs on the coroutine of the work, so it must be thread-safe. An exception from an observer goes to the error handler of the scope and doesn’t stop the fact.
 
