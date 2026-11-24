@@ -28,11 +28,15 @@ Read these pages in order. After the third one you have a working screen with a 
 | [Capabilities and slices](Capabilities-and-slices) | How to write a capability: its types, its bootstrap, its reactions, and its decisions |
 | [Hosting](Hosting) | Where the runtime lives: `CapsaViewModel` or `rememberCapsa`, and how to choose |
 
-Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), and [Testing](Testing).
+Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), [Testing](Testing), and [Observability](Observability).
 
 ### You’re moving a screen to Capsa
 
 [Migrating a screen](Migrating-a-screen) takes a screen from MVVM to capabilities step by step, while the old screen keeps working next to the new one.
+
+### You have a question
+
+[FAQ](FAQ) answers the first ones: why not MVI, a small screen, a UI without Compose, DI containers, and SwiftUI.
 
 ### You work with a coding agent
 
@@ -41,3 +45,7 @@ Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](S
 ## The demo app
 
 Every example in this wiki is a screen of the demo app in [`kotlin/samples`](https://github.com/MairwunNx/Capsa/tree/master/kotlin/samples): a counter, a search, a like, a clock, a profile form, a dashboard, a crash-free screen, and two screens that talk. It runs on Android, iOS, and the desktop.
+
+## Working on Capsa
+
+[Releasing](Releasing) shows how a version gets out and what the weekly autopilot does.
