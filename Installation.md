@@ -16,6 +16,8 @@ Every module shares one version, and `capsa-bom` keeps them in line.
 | `capsa-viewmodel` | A screen runs on `CapsaViewModel`, an AndroidX `ViewModel`. A SwiftUI host needs only this one |
 | `capsa-core` | A module holds capabilities only, without a host |
 | `capsa-test` | Always, in the test source set: `capsaHarness` and `replay` |
+| `capsa-viewmodel-test` | Your tests create a `CapsaViewModel`, in the test source set: `capsaViewModel` and `collectAsScreen` |
+| `capsa-detekt` | Your project runs detekt 2: rules that catch the common mistakes of a screen, see [Lint with detekt](#lint-with-detekt) |
 | `capsa-bom` | Always: it aligns the versions of the modules above |
 
 `capsa-host` holds what both hosts share, such as `Capsa.failFast` and `SliceSaver`. The hosts bring it, so you never add it yourself. The two hosts don’t depend on each other: a screen on `rememberCapsa` doesn’t pull `CapsaViewModel`. [Hosting](Hosting) helps you choose.
@@ -34,6 +36,8 @@ capsa-core = { module = "com.mairwunnx.capsa:capsa-core" }
 capsa-viewmodel = { module = "com.mairwunnx.capsa:capsa-viewmodel" }
 capsa-compose = { module = "com.mairwunnx.capsa:capsa-compose" }
 capsa-test = { module = "com.mairwunnx.capsa:capsa-test" }
+capsa-viewmodel-test = { module = "com.mairwunnx.capsa:capsa-viewmodel-test" }
+capsa-detekt = { module = "com.mairwunnx.capsa:capsa-detekt" }
 ```
 
 ## The module
@@ -56,6 +60,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.capsa.test)
+            implementation(libs.capsa.viewmodel.test) // only for tests of a CapsaViewModel
         }
     }
 }
@@ -72,6 +77,36 @@ dependencies {
 ```
 
 Without a version catalog, write the coordinates as strings: `implementation(project.dependencies.platform("com.mairwunnx.capsa:capsa-bom:0.99.0"))` and `implementation("com.mairwunnx.capsa:capsa-compose")`.
+
+## Lint with detekt
+
+`capsa-detekt` adds the rule set `capsa` to detekt. It reports the mistakes that compile but break a screen:
+
+| Rule | What it reports |
+|---|---|
+| `FactWithoutData` | An intent, a signal, or an effect that isn’t a `data class` or a `data object`: the journal and crash reports can’t print it, see [Readable facts](Errors-and-crash-free-release#readable-facts) |
+| `DecisionWithPositionalArguments` | A `Decision(…)` with an argument by position, see [Decisions](Capabilities-and-slices#decisions) |
+| `EagerStateInHost` | `stateIn` or `shareIn` with `Eagerly` or `Lazily` inside a host: the screen stays visible for good, see [Streams](Streams#a-collector-inside-the-host) |
+| `AdvanceUntilIdleWithHarness` | `advanceUntilIdle()` in a test with `capsaHarness`: it runs nothing, see [Testing](Testing#the-trap-advanceuntilidle) |
+
+Add it to every module that detekt checks:
+
+```kotlin
+dependencies {
+    detektPlugins(platform(libs.capsa.bom))
+    detektPlugins(libs.capsa.detekt)
+}
+```
+
+Every rule is on by default. To turn one off, name it in your detekt config:
+
+```yaml
+capsa:
+  EagerStateInHost:
+    active: false
+```
+
+The rules need detekt 2: detekt 1.x can’t load them. They read the code without types, one file at a time, so they run in every source set, the iOS ones included. A fact whose sealed interface lives in another file escapes `FactWithoutData`, and the debug build still catches it at run time.
 
 ## Targets
 
