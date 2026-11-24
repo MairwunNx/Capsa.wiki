@@ -197,17 +197,13 @@ Each platform tells the runtime about the foreground in its own way:
 
 When the last collector leaves, the runtime waits for a grace period before it hides the screen: 1 second by default. A rotation stops the old screen and starts the new one within that time, so the clock keeps running. A short read such as `slice.first()` counts as a collector too, and the screen then stays visible for the grace period.
 
-`CapsaVisibility.Watched(grace = …)` in the config of a host changes the period. A config of your own replaces the whole default, so name the work dispatcher and the journal too:
+`CapsaVisibility.Watched(grace = …)` in the config of a host changes the period. Take the default config of the host and change only the visibility, so the journal and the work dispatcher stay:
 
 ```kotlin
-class ClockViewModel : CapsaViewModel(
-    config = CapsaConfig(
-        workContext = Dispatchers.Default,
-        observer = LoggingCapsaObserver(CapsaLogger.Default),
-        visibility = CapsaVisibility.Watched(grace = 2.seconds),
-    ),
-)
+class ClockViewModel : CapsaViewModel(config = defaultConfig().copy(visibility = CapsaVisibility.Watched(grace = 2.seconds)))
 ```
+
+A screen of `rememberCapsa` passes `config = CapsaScope.defaultConfig().copy(…)`. A host with a logger of its own passes the same logger to `defaultConfig(logger)`.
 
 ### `collectAsStateWithLifecycle()`, not `collectAsState()`
 
