@@ -309,40 +309,27 @@ harness.advanceTimeBy(1300.milliseconds) // the debounce of 300 ms, then the req
 assertEquals(Load.Loaded(listOf("Apple")), harness.stateOf(search).results)
 ```
 
-That’s why the harness has no `advanceUntilIdle` of its own: use `runCurrent()` for what is due now and `advanceTimeBy` for timers, debounce, retries, and streams.
+That’s why the harness has no `advanceUntilIdle` of its own: use `runCurrent()` for what is due now and `advanceTimeBy` for timers, debounce, retries, and streams. [`capsa-detekt`](Installation#lint-with-detekt) reports `advanceUntilIdle()` in a file that uses `capsaHarness`.
 
 ## Test a host
 
 Most screens need no host test: the capabilities and the projections carry the logic, and the host only wires them. Test the host when it does something itself, such as saving a slice or handling an effect.
 
-A test of a `CapsaViewModel` replaces two dispatchers with the test one: `Dispatchers.Main`, where the view model makes decisions, and the work dispatcher. It must also collect the state, as the screen does. Without a collector the runtime counts the screen as hidden, and streams with `whileVisible` never start:
+`capsa-viewmodel-test` runs a `CapsaViewModel` on the virtual time of the test. Add it next to `capsa-test`, as [Installation](Installation#pick-the-modules) shows:
 
 ```kotlin
-import com.mairwunnx.capsa.viewmodel.CapsaViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.mairwunnx.capsa.viewmodel.test.capsaViewModel
+import com.mairwunnx.capsa.viewmodel.test.collectAsScreen
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
 
 class ClockViewModelTest {
 
-    @AfterTest
-    fun tearDown() {
-        Dispatchers.resetMain()
-        CapsaViewModel.resetWorkDispatcher()
-    }
-
     @Test
     fun `the clock ticks while the screen collects the time`() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        CapsaViewModel.setWorkDispatcher(StandardTestDispatcher(testScheduler))
-        val viewModel = ClockViewModel()
+        val viewModel = capsaViewModel { ClockViewModel() }
 
-        backgroundScope.launch { viewModel.time.collect {} }
+        collectAsScreen(viewModel.time)
         advanceTimeBy(3.seconds)
         runCurrent()
 
@@ -351,7 +338,10 @@ class ClockViewModelTest {
 }
 ```
 
-Without the line with `collect`, the time stays `00:00`. A view model with a config of its own builds it on `defaultConfig()`, as [Streams](Streams) shows, or `setWorkDispatcher` won’t reach it.
+- `capsaViewModel { … }` replaces `Dispatchers.Main`, where the view model makes decisions, and its work dispatcher with the clock of the test. It keeps the app in the foreground on every platform and creates the view model. When the test ends, it clears the view model and brings everything back, so the test needs no `@AfterTest`.
+- `collectAsScreen(flow)` collects the time as a shown screen does. Without a collector the runtime counts the screen as hidden, and streams with `whileVisible` never start: the time stays `00:00`. Cancel the returned job to hide the screen.
+
+A view model with a config of its own builds it on `defaultConfig()`, as [Streams](Streams) shows, or the work dispatcher of the test won’t reach it.
 
 `rememberCapsa` keeps the runtime in the composition, and a test reaches the same code through `CapsaScope(scope, logger, config)`. Decisions run on the dispatcher of `scope`, and works take `config = CapsaScope.defaultConfig().copy(workContext = dispatcher)`.
 
