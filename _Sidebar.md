@@ -27,6 +27,7 @@
 - [Saving state](Saving-state)
 - [Errors and crash-free release](Errors-and-crash-free-release)
 - [Observability](Observability)
+- [Performance](Performance)
 
 **Testing**
 

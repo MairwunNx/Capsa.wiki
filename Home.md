@@ -28,7 +28,7 @@ Read these pages in order. After the third one you have a working screen with a 
 | [Capabilities and slices](Capabilities-and-slices) | How to write a capability: its types, its bootstrap, its reactions, and its decisions |
 | [Hosting](Hosting) | Where the runtime lives: `CapsaViewModel` or `rememberCapsa`, and how to choose |
 
-Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), [Testing](Testing), and [Observability](Observability).
+Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), [Testing](Testing), [Observability](Observability), and [Performance](Performance).
 
 ### You’re moving a screen to Capsa
 
