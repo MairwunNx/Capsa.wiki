@@ -304,7 +304,7 @@ A test that expects `Load.Loaded` here fails, and one that checks only an effect
 
 ```kotlin
 harness.append(QueryChanged("app"))
-harness.advanceTimeBy(1300.milliseconds) // the debounce of 300 ms, then the request of a second
+harness.advanceTimeBy(1500.milliseconds) // the debounce of 300 ms, the request of a second, and a margin
 
 assertEquals(Load.Loaded(listOf("Apple")), harness.stateOf(search).results)
 ```
