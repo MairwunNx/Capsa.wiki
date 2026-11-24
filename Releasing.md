@@ -60,6 +60,14 @@ A failed deployment stops the run. Read its errors in the [Central Portal](https
 | `./gradlew :capsa-benchmarks:jvmGcBenchmark` | The full JVM run with the GC profiler. The comparison reads this one |
 | `python3 tools/bench_compare.py` | Compares the last `jvmGcBenchmark` run with `baseline/jvm.json` and fails when a benchmark got more than 25 % slower |
 
+### On a phone
+
+The JVM numbers don’t carry over to Android: ART compiles the code differently. `tools/device_bench.sh` runs `capsa-benchmarks-android` and the macrobenchmarks of the demo on a phone connected over USB, compares the microbenchmarks with the previous results of that phone, and allows 30 %. It takes about 20 minutes, and the release doesn’t wait for it: run it before a release when you want to. `--profile` also regenerates the baseline profile of the libraries. [Performance](Performance) shows the numbers.
+
+On a phone with Magisk, set Shell to Deny in its Superuser list first: otherwise androidx.benchmark waits on `su` forever.
+
+### Baselines
+
 The release compares with the baseline of its runner’s processor, `baseline/jvm-<cpu>.json`. When the runner has none yet, the release writes it instead of comparing and commits it to `master`, and the next releases compare with it.
 
 Update a baseline on purpose only, in a commit of its own, `perf(bench): new baseline after …`, with the reason: `python3 tools/bench_compare.py --write-baseline`, plus `--baseline` for the file of a runner. Never update it to hide a slowdown.
