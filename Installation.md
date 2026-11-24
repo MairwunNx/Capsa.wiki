@@ -66,6 +66,8 @@ kotlin {
 }
 ```
 
+A composable creates a `CapsaViewModel` with `viewModel { }` from `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose`. Capsa doesn’t bring it: if your app doesn’t use it yet, add it with the lifecycle version of your Compose Multiplatform.
+
 An Android-only module takes the same modules in the usual block:
 
 ```kotlin
