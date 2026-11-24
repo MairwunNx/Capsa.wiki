@@ -143,7 +143,7 @@ A reaction returns everything it decided as one `Decision`. Nothing happens half
 | `cancel`, `cancels` | Keys of the capability’s works to stop |
 | `signal`, `signals` | The capability’s own signals for its neighbours |
 
-Name every argument, `state =` too. The names tell a reader what the decision does without a look at the types.
+Name every argument, `state =` too. The names tell a reader what the decision does without a look at the types. [`capsa-detekt`](Installation#lint-with-detekt) reports a decision with an argument by position.
 
 A single argument takes one item, and a `null` there means “nothing”. So a condition fits right into the call. The search of the demo starts a request for a typed query and cancels the old one for a blank query:
 
