@@ -55,6 +55,8 @@ fun LikeScreen() {
 }
 ```
 
+`LikeContent` stands for your own composable that draws the like: the demo keeps its version private to the screen.
+
 `effectHandlers { on<E> { … } }` registers one handler per effect class. A handler for a supertype takes all of its subtypes. The rules match those of reactions. A handler for a supertype and one for its subtype fail at once on the JVM and Android, and an effect that matches two handlers fails when it arrives.
 
 - **Effects wait for the screen.** Below `STARTED` the screen stops collecting, and the effects stay in a buffer. A navigation effect from the background runs when the screen comes back, and nothing gets lost during a rotation.
