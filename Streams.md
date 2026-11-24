@@ -225,7 +225,7 @@ class ClockViewModel : CapsaViewModel() {
 }
 ```
 
-Inside the host, read `.value` or build projections with `mapState` and `combineState`. `launch { slice.collect { } }` has the same trap as `stateIn` with `SharingStarted.Eagerly`. `SharingStarted.WhileSubscribed` passes the collectors of the UI through, so it is safe.
+Inside the host, read `.value` or build projections with `mapState` and `combineState`. `launch { slice.collect { } }` has the same trap as `stateIn` with `SharingStarted.Eagerly`. `SharingStarted.WhileSubscribed` passes the collectors of the UI through, so it is safe. [`capsa-detekt`](Installation#lint-with-detekt) reports an eager `stateIn` or `shareIn` inside a host.
 
 A test of a `CapsaViewModel` without UI has the opposite problem: nobody collects, so streams with `whileVisible` never start. [Testing](Testing) shows how to collect there.
 
