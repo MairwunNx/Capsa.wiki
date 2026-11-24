@@ -79,7 +79,7 @@ Capsa history, newest last:
 
 The history and the journal print facts with `toString()`. A `data class` or a `data object` prints its name and its values, and R8 keeps that text. A plain `class` prints `a.b@1f2e` in a release report, and nobody can read it.
 
-So every fact and effect is a `data class` or a `data object`. In a debug build the journal of a host checks it: `LoggingCapsaObserver` throws on a fact without a readable `toString()`. The parameter `checkReadableFacts` turns the check on, and by default it follows `Capsa.failFast`.
+So every fact and effect is a `data class` or a `data object`. In a debug build the journal of a host checks it: `LoggingCapsaObserver` throws on a fact without a readable `toString()`. The parameter `checkReadableFacts` turns the check on, and by default it follows `Capsa.failFast`. [`capsa-detekt`](Installation#lint-with-detekt) finds such a fact earlier, when detekt runs.
 
 On Kotlin/Native the check can’t read class names, so it looks only at the end of the text: a fact whose `toString()` ends with `@` and its own hash code in hex counts as unreadable. A `data class` always ends with `)` and passes. A fact with a `toString()` of your own that ends that way would fail a debug build by mistake. Keep facts `data`, and the case never comes up.
 
