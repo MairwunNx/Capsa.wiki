@@ -71,13 +71,13 @@ val works = object {
 | `times` | How many times to retry after the first failure. At least 1 |
 | `delay` | The pause before the first retry |
 | `factor` | The multiplier of the pause, at least `1.0`. The pause before retry `n`, counted from zero, is `delay * factor^n`. `1.0` keeps it constant, `2.0` doubles it |
-| `maxDelay` | The upper bound of the pause. No bound by default |
+| `maxDelay` | The upper bound of the pause, not negative. No bound by default |
 | `retryIf` | Which errors to retry. All of them by default |
 
 - `onError` gets the error only after the last retry fails. Until then the slice doesn’t change, and the reactions see nothing.
 - The debounce waits once, before the first attempt. The retries don’t wait for it again.
 - A cancel or a new start under `Latest` stops the retries too.
-- A wrong value, such as `times = 0` or `factor = 0.5`, throws `IllegalArgumentException` when the `Retry` is created.
+- A wrong value, such as `times = 0`, `factor = 0.5`, or a negative `maxDelay`, throws `IllegalArgumentException` when the `Retry` is created.
 
 Retry only what may pass on its own. A wrong password fails the same way every time, and three retries only make the user wait:
 
