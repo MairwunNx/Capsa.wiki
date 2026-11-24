@@ -173,7 +173,7 @@ Inside one kind, the single item goes first, then the list. A cancel goes before
 
 ### An early return
 
-A reaction is a lambda, so `return@onIntent` leaves it early with a decision. The profile form of the demo ignores a second tap on Save while the first request runs:
+A reaction is a lambda, so `return@onIntent` leaves it early with a decision. Here a profile form ignores a second tap on Save while the first request runs. The demo writes the same check as the first branch of its `when`:
 
 ```kotlin
 onIntent<SaveClicked> { state, _ ->
