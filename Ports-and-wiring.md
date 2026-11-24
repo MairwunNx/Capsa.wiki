@@ -9,6 +9,9 @@ The like of the demo needs one call: save the like and get the new count back.
 ```kotlin
 class LikePorts(val setLiked: suspend (liked: Boolean) -> Int)
 
+private val SAVE = WorkKey("save")
+private val retry = Retry(times = 3, delay = 500.milliseconds, factor = 2.0)
+
 context(_: CapabilityScope)
 fun likes(ports: LikePorts, likes: Int = 0): Capability<LikeSlice> =
     capability<LikeSlice, LikeIntent, LikeSignal>(name = "likes", initial = LikeSlice(likes = likes)) {
