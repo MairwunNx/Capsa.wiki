@@ -1,6 +1,6 @@
 # Ports and wiring
 
-A port is what a capability needs from the outside world, written as a small class of functions. The capability calls the port inside its works and knows nothing about the network, the database, or the DI container behind it. The host builds the ports from your data layer, and a test builds them from lambdas.
+A port is what a capability needs from the outside world: a small class of functions. The capability calls it inside its works and knows nothing about the network, the database, or the DI container behind it. The host builds the ports from your data layer, a test from lambdas.
 
 ## A port
 
@@ -22,10 +22,10 @@ fun likes(ports: LikePorts, likes: Int = 0): Capability<LikeSlice> =
     }
 ```
 
-A port follows a few rules:
+The rules of a port:
 
 - **Function properties, one per call.** `suspend` functions for requests, functions that return a `Flow` for subscriptions: `val notes: () -> Flow<List<Note>>`. The runtime calls a stream’s block on every start, so each start gets a fresh flow.
-- **Domain types only.** A port takes and returns data: `Int`, `Note`, `List<String>`. It never returns a fact. The work turns the answer into a signal of its capability.
+- **Domain types only.** A port takes and returns data: `Int`, `Note`, `List<String>`. It never returns a fact. The work turns the result into a signal of its capability.
 - **Only what the capability uses.** A port with one function beats a whole repository: a reader sees what the capability does, and a test fakes one lambda.
 - **The clock is a port too.** A reaction reads no clock, so a timer gets the time through a port such as `nowMillis: () -> Long`, see [Streams](Streams).
 
@@ -38,7 +38,7 @@ class NotePorts(val note: () -> Flow<Note>, val setStarred: suspend (starred: Bo
 
 ## Wiring
 
-The host creates the capabilities, so it wires the ports. The demo wraps the functions of its fake server in lambdas:
+The host creates the capabilities, so it wires the ports. The demo wraps its fake server in lambdas:
 
 ```kotlin
 class NoteViewModel(id: Int) : CapsaViewModel() {
@@ -48,7 +48,7 @@ class NoteViewModel(id: Int) : CapsaViewModel() {
 }
 ```
 
-A real app gets the services from its data layer. Let the view model take them in its constructor and build the ports itself:
+A real app takes the services in the view model’s constructor and builds the ports there:
 
 ```kotlin
 interface LikeApi {
@@ -60,21 +60,21 @@ class LikeViewModel(postId: String, api: LikeApi) : CapsaViewModel() {
 }
 ```
 
-The capability doesn’t know about the post id: the port already speaks about this one post.
+The capability doesn’t know about the post id: the view model binds it into the port.
 
 ### Any DI container
 
-Capsa needs nothing from your container. It creates the view model the way it creates any other: Hilt with an `@Inject` constructor, Koin with its `viewModel { }` definition, kotlin-inject, or a factory you write by hand. The view model takes the services, and the ports and capabilities stay plain constructor calls inside it.
+Capsa needs nothing from your container. The container creates the view model like any other: Hilt with an `@Inject` constructor, Koin with its `viewModel { }` definition, kotlin-inject, or a factory by hand. Inside the view model, the ports and capabilities stay plain constructor calls.
 
-A `CapsaComposable` takes its dependencies through its constructor the same way. On Android, pass it the `Application` or the services, never the activity: the runtime outlives the activity, see [Hosting](Hosting).
+A `CapsaComposable` takes its dependencies through its constructor the same way. On Android, pass it the `Application` or the services, never the activity: the runtime outlives the activity through a rotation, see [Hosting](Hosting).
 
 ### Why only a host creates a capability
 
-A capability is a function with the context parameter `CapabilityScope`. `CapsaViewModel`, `CapsaComposable`, the lambda of `rememberCapsa`, and the test harness provide that scope. The UI and the data layer don’t, so they can’t create a capability, and all the wiring of a screen stays in one place: its host.
+A capability is a function with the context parameter `CapabilityScope`. Capsa provides that scope only to the hosts, `CapsaViewModel`, `CapsaComposable`, and the lambda of `rememberCapsa`, and to the test harness. So the UI and the data layer have no scope to create a capability in, and the wiring of a screen stays in its host.
 
 ## Testing with ports
 
-A test passes lambdas instead of services and controls every answer:
+A test passes lambdas instead of services and controls every result:
 
 ```kotlin
 @Test

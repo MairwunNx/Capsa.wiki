@@ -1,10 +1,10 @@
 # Observability
 
-Capsa writes down everything a screen does: each fact, the decision it led to, and each work it started, cancelled, or lost. In a debug build you read it in the log as a journal, and a crash report carries the last events with it. When you need more, an observer of your own gets the same events as calls.
+In a debug build the host of every screen writes a journal to the log: each fact, the decision it led to, each work it started or cancelled, and each signal the runtime dropped. You set up nothing. A crash report carries the last events too, and an observer of your own gets them as calls.
 
 ## The journal
 
-Every host writes the journal on its own: `LoggingCapsaObserver` turns the events of the runtime into lines for `CapsaLogger`. Here is the search of the demo, a slow `ap`, a quick `app`, and then `x`, which fails:
+Here is the search of the demo, a slow `ap`, a quick `app`, and then `x`, which fails:
 
 ```text
 Signal Started
@@ -28,13 +28,13 @@ Signal SearchFailed
 - **A line without an indent** is a fact: `Intent` from the UI or `Signal` from a work, a neighbour, or the host. `Started` opens every screen.
 - **The indented lines** are what the fact caused, as `capability: action`: the new slice, each effect and signal, the start and the cancellation of works.
 - **A failed work** gets a line with the error, and its signal from `onError` follows.
-- **A dropped answer** reads `search: drop signal ResultsLoaded(…) from cancelled work "search"`: a work answered after the runtime had cancelled it.
+- **A dropped signal** reads `search: drop signal ResultsLoaded(…) from cancelled work "search"`: a work sent its signal after the runtime had cancelled it.
 
 The lines follow the order of processing, so you can read a race from the log without a debugger. The lines of one decision go out as one record, so Logcat shows them together.
 
 ### Where it goes
 
-`CapsaLogger.Default` writes it to the platform log with the tag `Capsa`, and only while `Capsa.failFast` is on, that is, in a debug build. A release build neither spends time on the journal nor puts the user’s data in the system log. [Errors and crash-free release](Errors-and-crash-free-release#the-logger) names the log of each platform.
+Every host writes the journal on its own: `LoggingCapsaObserver` turns the events of the runtime into lines for `CapsaLogger`. `CapsaLogger.Default` writes them to the platform log with the tag `Capsa`, and only while `Capsa.failFast` is on, that is, in a debug build. A release build neither spends time on the journal nor puts the user’s data in the system log. [Errors and crash-free release](Errors-and-crash-free-release#the-logger) names the log of each platform.
 
 The journal reads facts and slices through `toString()`. Keep facts `data class` or `data object`, and the journal stays readable. A debug build fails on a fact without a readable `toString()`, as [Errors and crash-free release](Errors-and-crash-free-release#readable-facts) explains.
 
@@ -65,12 +65,12 @@ The runtime keeps the last 32 events apart from the journal, in every build. Whe
 
 | Method | When the runtime calls it |
 |---|---|
-| `onFact(fact)` | A fact starts its way, even one that no capability handles |
+| `onFact(fact)` | The runtime starts to process a fact, even one that no capability handles |
 | `onDecision(capability, fact, decision)` | A capability returned a decision. A bootstrap comes with `Started` as its fact |
-| `onWorkStarted(capability, key)` | A work really started. `WorkPolicy.KeepExisting` may keep the old one and skip the event |
+| `onWorkStarted(capability, key)` | A work started. `WorkPolicy.KeepExisting` may keep the old one and skip the event |
 | `onWorkCancelled(capability, key)` | A running work was cancelled |
 | `onWorkFailed(capability, key, error)` | A work threw, and `onError` turned the error into a signal |
-| `onSignalDropped(capability, key, signal)` | A cancelled work answered, and the runtime threw the answer away |
+| `onSignalDropped(capability, key, signal)` | A cancelled work sent a signal, and the runtime dropped it |
 
 A host already has an observer: the journal. `CapsaObserver.of` puts yours next to it, so the journal stays. This observer counts the failed works for a dashboard of metrics:
 
@@ -97,13 +97,15 @@ private fun withWorkFailures(metrics: Metrics): CapsaConfig {
 }
 ```
 
-`defaultConfig()` holds the journal and the work dispatcher of the host, and `copy` changes only the observer. `CapsaObserver.of` passes every event to each observer in the order given. An exception in one of them doesn’t keep the event from the others. With `rememberCapsa`, take `CapsaScope.defaultConfig()` the same way. A host with a logger of its own passes it: `defaultConfig(logger)`.
+`defaultConfig()` holds the journal and the work dispatcher of the host, and `copy` changes only the observer. With `rememberCapsa`, take `CapsaScope.defaultConfig()` the same way. A host with a logger of its own passes it: `defaultConfig(logger)`.
 
-Keep an observer fast. The runtime calls it on the coroutine that processes facts, so a slow observer holds up the whole screen. `onWorkFailed` is the exception: it runs on the coroutine of the work, so it must be thread-safe. An exception from an observer goes to the error handler of the scope and doesn’t stop the fact.
+- **Order.** `CapsaObserver.of` passes every event to each observer in the order given.
+- **Speed.** The runtime calls an observer on the coroutine that processes facts, so a slow one delays every fact of the screen. `onWorkFailed` runs on the coroutine of the work instead, so it must be thread-safe.
+- **Errors.** An exception from an observer goes to the error handler of the scope. It doesn’t stop the fact or keep the event from the other observers.
 
 ## In tests
 
-The harness of `capsa-test` is an observer too. It gives a test every fact as `harness.facts` and the works as `harness.workEvents`: `Started`, `Cancelled`, `Failed`, and `Dropped`. [Testing](Testing#work-events) shows them at work.
+The harness of `capsa-test` is an observer too: a test reads every fact as `harness.facts` and the works as `harness.workEvents`, as [Testing](Testing#work-events) shows.
 
 ## Read next
 

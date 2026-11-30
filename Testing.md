@@ -1,44 +1,6 @@
 # Testing
 
-A capability is a pure function from a slice and a fact to a decision, so you test it without a device, an emulator, or a mock library. `capsa-test` gives you two tools: `replay` feeds facts straight into a capability, and `capsaHarness` runs the real runtime on virtual time. Both run in plain `commonTest`, on every target.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/testing-dark.svg">
-  <img alt="Two ways to test. capsaHarness runs a real runtime on virtual time in a runTest: append queues a fact, runCurrent runs what is due now, advanceTimeBy moves the virtual clock, and the test reads stateOf, takeEffects, workEvents, and violations. replay feeds facts straight into decide of one capability, starts no works, and returns the states, works, effects, and signals that decide returned" src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/testing-light.svg">
-</picture>
-
-## Add it to the build
-
-`capsa-test` goes into the test source set, next to the module with your capabilities:
-
-```kotlin
-kotlin {
-    sourceSets {
-        commonTest.dependencies {
-            implementation(libs.capsa.test)
-        }
-    }
-}
-```
-
-[Installation](Installation) shows the version catalog entry. `capsa-test` brings `kotlinx-coroutines-test` with it, so `runTest` is already there.
-
-## What to test where
-
-| What | How |
-|---|---|
-| A reaction | `replay`: facts go straight into the capability. Check the slice, the effects, and which works and signals it asked for |
-| A bootstrap | `replay(Started, …)`, from the initial and from a restored slice |
-| Works, debounce, retries, timers | `capsaHarness` with fake ports. Move the clock, then check the slice, the effects, and the work events |
-| A chain of signals between capabilities | `capsaHarness` with every capability of the chain |
-| A projection | A plain function test |
-| A host | Only when the host does something itself, such as saving or handling an effect |
-
-Don’t test what the runtime guarantees: the order of facts, the dropped answer of a cancelled work, one delivery of each effect. Capsa’s own tests check it. The CSA wiki explains the levels in [Testing](https://github.com/MairwunNx/Capability-Slice-Architecture/wiki/Testing).
-
-## Replay a capability
-
-Every test creates its capability in `inCapabilityScope`: only a host and a test may call a constructor with `context(_: CapabilityScope)`. A port is a lambda, so the fake one is a lambda too. Here is the like of the demo:
+The reactions of a capability are pure functions from a slice and a fact to a decision, so you test them without a device, an emulator, or a mock library. Feed it facts and check what it decided:
 
 ```kotlin
 import com.mairwunnx.capsa.test.inCapabilityScope
@@ -68,7 +30,9 @@ class LikeTest {
 }
 ```
 
-`replay` calls the reactions one by one and keeps every decision. It starts no works and handles no signals: the second test feeds `LikeFailed` by hand, as if the save had failed. That’s why a replay needs no coroutines and runs as fast as a plain function call.
+`replay` comes from `capsa-test` and runs in plain `commonTest`, on every target. It calls the reactions one by one and keeps every decision, but starts no works and handles no signals: the second test feeds `LikeFailed` by hand, as if the save had failed. So a replay needs no coroutines and runs as fast as a plain function call.
+
+`inCapabilityScope` creates the capability: only a host and a test may call a constructor with `context(_: CapabilityScope)`. A port is a lambda, so the fake one is a lambda too.
 
 | Member | What it holds |
 |---|---|
@@ -78,7 +42,7 @@ class LikeTest {
 | `ignored` | The facts the capability doesn’t handle |
 | `from = …` | The slice before the first fact, `initial` by default |
 
-### The bootstrap
+## The bootstrap
 
 `Started` runs the bootstrap, as the runtime does when the screen starts. A capability without a bootstrap ignores it. Replay it from a restored slice too, as after the death of the process:
 
@@ -106,9 +70,13 @@ class ClockTest {
 }
 ```
 
+## Add it to the build
+
+Add `capsa-test` to the test source set, as [Installation](Installation#add-capsa) shows. It brings `kotlinx-coroutines-test` with it, so `runTest` is already there.
+
 ## Run the real runtime
 
-`capsaHarness` starts the same runtime as a host, with your capabilities, inside `runTest`. Works, debounce, and retries run for real, on the virtual clock of the test. Here is the search of the demo:
+A replay doesn’t run works. When the test is about timing – debounce, retries, a stale result – `capsaHarness` starts the same runtime as a host, inside `runTest`, on the virtual clock of the test. Here is the search of the demo:
 
 ```kotlin
 import com.mairwunnx.capsa.Load
@@ -140,14 +108,14 @@ class SearchTest {
 
 - `append` only queues a fact. Nothing happens until the clock moves.
 - `runCurrent()` runs what is due at the current moment: the facts in the queue and the works that need no time.
-- `advanceTimeBy(duration)` moves the clock and runs what became due on the way. The three letters come within the debounce, so the port sees one query.
+- `advanceTimeBy(duration)` moves the clock and runs what became due on the way. The three queries come within the debounce, so the port sees only the last one.
 - `stateOf(capability)` reads the slice at this moment.
 
 The harness sends `Started` when it starts, so the bootstraps run on the first `runCurrent()` or `advanceTimeBy`.
 
 ### Work events
 
-`harness.workEvents` lists what happened to the works, in order: `WorkEvent.Started`, `Cancelled`, `Failed` (the work threw, and `onError` turned the error into a signal), and `Dropped` (a cancelled work answered anyway, and the runtime threw the answer away). A test checks with them that a stale answer never reached the slice:
+`harness.workEvents` lists what happened to the works, in order: `WorkEvent.Started`, `Cancelled`, `Failed` (the work threw, and `onError` turned the error into a signal), and `Dropped` (a cancelled work still sent a signal, and the runtime dropped it). A test checks with them that a stale result never reached the slice:
 
 ```kotlin
 import com.mairwunnx.capsa.WorkKey
@@ -157,8 +125,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 @Test
-fun `a late answer never overwrites a newer one`() = runTest {
-    // The old query answers in a second, the new one in 100 ms.
+fun `a late result never overwrites a newer one`() = runTest {
+    // The request for the old query takes a second, the new one 100 ms.
     val search = inCapabilityScope {
         search(SearchPorts { query -> delay(if (query == "ap") 1000 else 100); listOf("results for $query") })
     }
@@ -234,7 +202,7 @@ A neighbour learns of a click only through the owner’s signal, in a test as on
 
 ### Visibility
 
-The screen of the harness is visible from the start. Nobody collects the slices in a test, so the harness uses `CapsaVisibility.Host` and decides visibility itself. `setVisible(false)` hides the screen, and `setVisible(true)` shows it again. The clock of the demo ticks with `whileVisible = true`:
+The screen of the harness is visible from the start. `setVisible(false)` hides it, and `setVisible(true)` shows it again. The clock of the demo ticks with `whileVisible = true`:
 
 ```kotlin
 @Test
@@ -255,13 +223,31 @@ fun `the clock ticks only while the screen is visible`() = runTest {
 }
 ```
 
-Like `append`, `setVisible` takes effect when the clock moves. [Streams](Streams) explains what the runtime does with a hidden screen.
+Like `append`, `setVisible` takes effect when the clock moves. Nobody collects the slices in a test, so the harness uses `CapsaVisibility.Host` and decides visibility itself. [Streams](Streams) explains what the runtime does with a hidden screen.
 
 A port that reads the time takes the clock of the test, so the time moves with `advanceTimeBy`: `nowMillis = { testScheduler.currentTime }`.
 
+## What to test where
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/testing-dark.svg">
+  <img alt="Two ways to test. capsaHarness runs a real runtime on virtual time in a runTest: append queues a fact, runCurrent runs what is due now, advanceTimeBy moves the virtual clock, and the test reads stateOf, takeEffects, workEvents, and violations. replay feeds facts straight into decide of one capability, starts no works, and returns the states, works, effects, and signals that decide returned" src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/testing-light.svg">
+</picture>
+
+| What | How |
+|---|---|
+| A reaction | `replay`: facts go straight into the capability. Check the slice, the effects, and which works and signals it asked for |
+| A bootstrap | `replay(Started, …)`, from the initial and from a restored slice |
+| Works, debounce, retries, timers | `capsaHarness` with fake ports. Move the clock, then check the slice, the effects, and the work events |
+| A chain of signals between capabilities | `capsaHarness` with every capability of the chain |
+| A projection | A plain function test |
+| A host | Only when the host does something itself, such as saving or handling an effect |
+
+Don’t test what the runtime guarantees: the order of facts, the dropped signal of a cancelled work, one delivery of each effect. Capsa’s own tests check it. The CSA wiki explains the levels in [Testing](https://github.com/MairwunNx/Capability-Slice-Architecture/wiki/Testing).
+
 ## Strict by default
 
-The harness is strict: the first violation of the contract fails the test at once. A fact nobody handles, a reaction that throws, or a loop of signals can’t slip through. A test that checks a violation on purpose turns strict mode off and reads the list:
+The first violation of the contract fails a harness test at once: a fact nobody handles, a reaction that throws, a loop of signals. A test that checks a violation on purpose turns strict mode off and reads the list:
 
 ```kotlin
 import com.mairwunnx.capsa.CapsaViolation
@@ -282,7 +268,7 @@ fun `a fact nobody handles is a violation`() = runTest {
 
 ## The trap: `advanceUntilIdle`
 
-`runTest` offers `advanceUntilIdle()`, and it reads like “run everything to the end”. With Capsa it runs nothing. The harness starts the runtime in `backgroundScope`, so `runTest` doesn’t wait for it at the end, and `advanceUntilIdle()` stops as soon as only background tasks remain. This test passes, and it shows the problem:
+`advanceUntilIdle()` reads like “run everything to the end”, but with Capsa it runs nothing. The harness starts the runtime in `backgroundScope`, and `advanceUntilIdle()` stops as soon as only background tasks remain. This test passes:
 
 ```kotlin
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -309,13 +295,11 @@ harness.advanceTimeBy(1500.milliseconds) // the debounce of 300 ms, the request 
 assertEquals(Load.Loaded(listOf("Apple")), harness.stateOf(search).results)
 ```
 
-That’s why the harness has no `advanceUntilIdle` of its own: use `runCurrent()` for what is due now and `advanceTimeBy` for timers, debounce, retries, and streams. [`capsa-detekt`](Installation#lint-with-detekt) reports `advanceUntilIdle()` in a file that uses `capsaHarness`.
+The harness has no `advanceUntilIdle` of its own: use `runCurrent()` for what is due now and `advanceTimeBy` for timers, debounce, retries, and streams. [`capsa-detekt`](Installation#lint-with-detekt) reports `advanceUntilIdle()` in a file that uses `capsaHarness`.
 
 ## Test a host
 
-Most screens need no host test: the capabilities and the projections carry the logic, and the host only wires them. Test the host when it does something itself, such as saving a slice or handling an effect.
-
-`capsa-viewmodel-test` runs a `CapsaViewModel` on the virtual time of the test. Add it next to `capsa-test`, as [Installation](Installation#pick-the-modules) shows:
+Most screens need no host test: the host only wires the capabilities. Test it when it does something itself, such as saving a slice or handling an effect. `capsa-viewmodel-test` runs a `CapsaViewModel` on the virtual time of the test. Add it next to `capsa-test`, as [Installation](Installation#pick-the-modules) shows:
 
 ```kotlin
 import com.mairwunnx.capsa.viewmodel.test.capsaViewModel

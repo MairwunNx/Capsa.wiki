@@ -1,23 +1,10 @@
 # Capabilities and slices
 
-A capability owns one user scenario of a screen: a like, a search, a tile of a dashboard. It holds the scenario’s state in its slice and decides what every fact means for it. This page shows every part of a capability on the dashboard of the demo app, then the rules that keep capabilities small and independent.
-
-<table>
-  <tr>
-    <th>Android</th>
-    <th>iOS</th>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-android.webp" width="280" alt="The dashboard on Android: two tiles load the weather and the open tasks, and one button refreshes both"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-ios.webp" width="280" alt="The dashboard on iOS: the same tiles and the same refresh"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-  </tr>
-</table>
-
-<sub>Three capabilities on one screen: the weather, the tasks, and the refresh button that tells both to load again. Click a video to watch it in full size.</sub>
+A capability owns one user scenario of a screen: a like, a search, a tile of a dashboard. It keeps the scenario’s state in its slice and decides what every fact means for it.
 
 ## A whole capability
 
-The weather tile loads the temperature when the screen opens and loads it again on a refresh:
+The weather tile of the demo’s dashboard loads the temperature when the screen opens and again on a refresh:
 
 ```kotlin
 import com.mairwunnx.capsa.Capability
@@ -51,50 +38,63 @@ fun weather(ports: WeatherPorts): Capability<WeatherSlice> = capability<WeatherS
 }
 ```
 
-Read it from the top: the slice, the signals the capability owns, its ports, the key of its work, and then the capability itself. Inside the block come the works, the bootstrap, and one reaction per fact.
+From the top: the slice, the signals the capability owns, its ports, the key of its work, and the capability itself with its works, its bootstrap, and one reaction per fact. The rest of this page takes these parts one by one.
+
+<table>
+  <tr>
+    <th>Android</th>
+    <th>iOS</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-android.webp" width="280" alt="The dashboard on Android: two tiles load the weather and the open tasks, and one button refreshes both"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/dashboard-ios.webp" width="280" alt="The dashboard on iOS: the same tiles and the same refresh"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/dashboard-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+  </tr>
+</table>
+
+<sub>The dashboard: the weather, the tasks, and a refresh button that tells both to load again. Click a video to watch it in full size.</sub>
 
 ## Slices
 
-A slice is an immutable value with defaults, so its initial value is obvious. It keeps what the data means: `celsius: Load<Int>`, not `"20 °C"`. The projection makes the text, so a test compares plain values and a change of wording never touches the logic.
+A slice is an immutable value with defaults. It keeps what the data means, `celsius: Load<Int>`, not `"20 °C"`: the projection makes the text, so tests compare plain values and a new wording never touches the logic.
 
 - `Load<T>` with `Loading`, `Loaded(value)`, and `Failed` describes loaded data. It holds no exception, so transport details stay out of the slice.
-- A field that only the UI needs, such as an expanded card, belongs in the projection or in the composable.
+- A field that only the UI needs, such as an expanded card, belongs in the composable.
 - A sealed slice needs its type stated in `capability<…>`. Otherwise Kotlin narrows it to the type of the initial value, such as `DownloadSlice.Idle`, and no reaction can move it on.
 
 ## Three types
 
-`capability<WeatherSlice, Nothing, WeatherSignal>` names what the capability owns: its slice, its intents, and its signals. Always state all three, and use `Nothing` for none. The weather owns no intents, since no button belongs to it. The counter of [Getting started](Getting-started) owns no signals, and a capability without signals of its own starts no works.
+`capability<WeatherSlice, Nothing, WeatherSignal>` names what the capability owns: its slice, its intents, and its signals. Always state all three, with `Nothing` for none. The weather owns no intents, since no button belongs to it. The counter of [Getting started](Getting-started) owns no signals, so it starts no works.
 
-The types let the compiler check who owns what:
+The compiler then checks who owns what:
 
 - `onIntent` accepts only the capability’s own intents. The weather can’t react to `RefreshClicked`: its intent type is `Nothing`.
 - `Decision(signal = …)` accepts only the capability’s own signals. The weather can’t send `RefreshRequested`, because that signal belongs to the refresh capability.
-- A work answers with the capability’s own signals, both its result and its `onError`. A work that answers with a neighbour’s signal doesn’t compile.
+- A work returns the capability’s own signals, both for its result and from its `onError`. A work that returns a neighbour’s signal doesn’t compile.
 
-So when you read a capability, its type tells you everything it can say. Every signal it sends comes from its own facts file, and every foreign signal it hears shows up as an import.
+So every signal a capability sends comes from its own facts file, and every foreign signal it reacts to shows up as an import.
 
 ## The bootstrap
 
 `bootstrap { state -> Decision(…) }` is the first decision of a capability. Start the initial load and the subscriptions here.
 
-- The runtime runs it once, before any other fact. The bootstraps of a screen run in the order of installation, then the signals they send, and only then the first fact from the UI.
-- It gets the initial slice, or the restored one after the process died. Works don’t survive the death of the process, so the bootstrap starts them again. Skip what the slice already holds: `work = works.load().takeIf { state.celsius == Load.Loading }`.
-- It doesn’t wait for its works. They run on their own, and their answers come later as signals.
-- A rotation doesn’t run it again, and neither does a return from the back stack while the host keeps the runtime: a view model always does, `rememberCapsa` only inside a `RetainedValuesStore`, see [Hosting](Hosting#the-back-stack). To refresh on return, use an intent from the UI or a stream with `whileVisible`, see [Streams](Streams).
+- It runs once, before any other fact. The bootstraps of a screen run in the order of installation, then the signals they send, and only then the first fact from the UI.
+- It doesn’t wait for its works: their results arrive later as signals.
 - A capability has at most one bootstrap, and one with nothing to start has none.
+- After the death of the process it gets the restored slice. Works don’t survive, so it starts them again. Skip what the slice already holds: `work = works.load().takeIf { state.celsius == Load.Loading }`.
+- A rotation doesn’t run it again, and neither does a return from the back stack while the host keeps the runtime: a view model always does, `rememberCapsa` only inside a `RetainedValuesStore`, see [Hosting](Hosting#the-back-stack). To refresh on return, use an intent from the UI or a stream with `whileVisible`, see [Streams](Streams).
 
 ## Reactions
 
 A capability reacts to facts with two functions:
 
 - `onIntent<F> { state, intent -> … }` reacts to the capability’s own intents.
-- `onSignal<F> { state, signal -> … }` reacts to any signal: the answers of its own works, a neighbour’s signals, and signals from the host.
+- `onSignal<F> { state, signal -> … }` reacts to any signal: the results of its own works, a neighbour’s signals, and signals from the host.
 
-A reaction to a sealed interface takes all of its subtypes. Every reaction is a pure function: it does no I/O, reads no clock, and launches no coroutines. Everything the world must do leaves the reaction as a work or an effect.
+A reaction to a sealed interface takes all of its subtypes, and each fact class gets one reaction per capability, see [Reactions that overlap](#reactions-that-overlap). Every reaction is a pure function: it does no I/O, reads no clock, and launches no coroutines. I/O goes into the decision as a work, and a command for the host as an effect.
 
 ### One owner per intent
 
-Each intent has one owner on the screen. `install` throws `IllegalArgumentException` when a second capability reacts to the same intent, to its supertype, or to its subtype. A neighbour that needs to know about the click listens to the owner’s signal.
+Each intent has one owner on the screen. `install` throws `IllegalArgumentException` when a second capability reacts to the same intent, to its supertype, or to its subtype. On Kotlin/Native it can’t compare classes and only catches the same intent class. A neighbour that needs to know about the click listens to the owner’s signal.
 
 The refresh button of the dashboard belongs to neither tile. So a small capability with a `Unit` slice owns it and turns the click into a signal:
 
@@ -122,15 +122,6 @@ fun dashboardRefresh(): Capability<Unit> = capability<Unit, DashboardIntent, Das
 
 Both tiles react to `RefreshRequested` with `onSignal`, and neither knows about the other. [Communication](Communication) has more ways for capabilities and screens to talk.
 
-### Reactions that overlap
-
-One fact class gets one reaction in a capability. Two reactions for one fact would make the result depend on the order, so Capsa refuses them:
-
-- A reaction to a supertype and one to its subtype, such as `onSignal<WeatherSignal>` and `onSignal<WeatherLoaded>`, fail when the capability is built. On Kotlin/Native the build can’t compare classes and only catches two reactions to the same class.
-- A fact that implements two unrelated interfaces with a reaction each passes the build everywhere. It fails in `decide` the moment it arrives, as a `DecideFailed` violation, and the slice stays as it was.
-
-Give each fact one place in the hierarchy. To treat subtypes differently, react to the supertype once and sort them out with `when`.
-
 ## Decisions
 
 A reaction returns everything it decided as one `Decision`. Nothing happens halfway through a reaction: the runtime acts on the decision after the reaction returns.
@@ -139,13 +130,13 @@ A reaction returns everything it decided as one `Decision`. Nothing happens half
 |---|---|
 | `state` | The new slice. Pass the old one to keep it |
 | `effect`, `effects` | Commands for the host: navigation, a snackbar, analytics |
-| `work`, `works` | Works to start. They answer with the capability’s own signals |
+| `work`, `works` | Works to start. Their results come back as the capability’s own signals |
 | `cancel`, `cancels` | Keys of the capability’s works to stop |
 | `signal`, `signals` | The capability’s own signals for its neighbours |
 
-Name every argument, `state =` too. The names tell a reader what the decision does without a look at the types. [`capsa-detekt`](Installation#lint-with-detekt) reports a decision with an argument by position.
+Name every argument, `state =` too, so a reader sees what the decision does. [`capsa-detekt`](Installation#lint-with-detekt) reports an argument by position.
 
-A single argument takes one item, and a `null` there means “nothing”. So a condition fits right into the call. The search of the demo starts a request for a typed query and cancels the old one for a blank query:
+A single argument takes one item, and `null` means “nothing”, so a condition fits into the call. The demo’s search starts a request for a typed query and cancels the old one for a blank query:
 
 ```kotlin
 onIntent<QueryChanged> { state, changed ->
@@ -169,11 +160,11 @@ The runtime applies a decision in a fixed order:
 4. It starts the new works.
 5. It handles the signals, before the next fact from the queue.
 
-Inside one kind, the single item goes first, then the list. A cancel goes before a start, so `cancel = LOAD` together with `work = works.load()` restarts the load. Works start in order but run concurrently, and their answers come in the order they finish. When one work needs the result of another, start it in the reaction to the other’s signal. [Work and cancellation](Work-and-cancellation) has the details.
+Inside one kind, the single item goes before the list. A cancel goes before a start, so `cancel = LOAD` with `work = works.load()` restarts the load. Works run concurrently, and their results arrive in the order the works finish: when one needs the result of another, start it in the reaction to the other’s signal. [Work and cancellation](Work-and-cancellation) has the details.
 
 ### An early return
 
-A reaction is a lambda, so `return@onIntent` leaves it early with a decision. Here a profile form ignores a second tap on Save while the first request runs. The demo writes the same check as the first branch of its `when`:
+`return@onIntent` leaves a reaction early with a decision. Here a profile form ignores a second tap on Save while the first request runs:
 
 ```kotlin
 onIntent<SaveClicked> { state, _ ->
@@ -211,25 +202,34 @@ fun clock(): Capability<ClockSlice> = capability<ClockSlice, Nothing, ClockSigna
 }
 ```
 
-Inside the `capability` block, `work` and `stream` are members of the builder, typed to the capability’s signals. So they need no type argument and no import, and `flow { emit(Ticked) }` compiles although `Ticked` and `ClockFailed` are different types. Outside the block, the top-level `work` and `stream` may need the type: `work<ClockSignal>(…)`. That’s why works belong inside the block.
+Inside the block, `work` and `stream` are members of the builder, typed to the capability’s signals: they need no type argument and no import, and `flow { emit(Ticked) }` compiles although `Ticked` and `ClockFailed` are different types. The top-level `work` and `stream` outside the block may need it: `work<ClockSignal>(…)`.
 
 The object holds functions only, never state. All state lives in the slice.
 
 ## When to send a signal
 
-A signal is news for the neighbours. Send one when another capability must learn what this one decided: the number of likes changed, a filter moved, a form went out. Don’t send one in three cases:
+A signal is news for the neighbours: the number of likes changed, a filter moved, a form went out. Don’t send one for:
 
-- **Your own state.** Change the slice in the same decision. A signal to yourself costs an extra pass and brings the chain closer to the limit.
-- **The answer of a work.** It is a signal already, and every capability that reacts to it gets it. Don’t forward it.
+- **Your own state.** Change the slice in the same decision. A signal to yourself costs an extra pass.
+- **The result of a work.** It is a signal already, and every capability that reacts to it gets it. Don’t forward it.
 - **A command for the host.** Navigation, a snackbar, or analytics leave as an effect.
 
-A chain of signals deeper than 8 is a loop, and the runtime breaks it with a `SignalCycle` violation. A signal that no capability handles is a bug too: add the neighbour’s reaction in the same change as the signal.
+A signal that no capability handles is a bug: add the neighbour’s reaction in the same change. A chain of signals that loops ends in a `SignalCycle` violation, see [Communication](Communication).
 
 ## How big a capability gets
 
-Keep a capability to about 150 lines or 12 facts. Past that it holds two scenarios, so split it in two and let them talk through signals. A screen of five small capabilities reads and tests better than one big one.
+Keep a capability to about 150 lines or 12 facts. Past that it holds two scenarios: split it in two and let them talk through signals.
 
 Name the function after the scenario, with a noun and no suffix: `weather(ports)`, `likes(ports)`, not `weatherCapability`. Only the host and tests call it.
+
+## Reactions that overlap
+
+One fact class gets one reaction in a capability. Two reactions for one fact would make the result depend on the order, so Capsa refuses them:
+
+- A reaction to a supertype and one to its subtype, such as `onSignal<WeatherSignal>` and `onSignal<WeatherLoaded>`, fail when the capability is built. On Kotlin/Native the build can’t compare classes and only catches two reactions to the same class.
+- A fact that implements two unrelated interfaces with a reaction each passes the build everywhere. It fails in `decide` the moment it arrives, as a `DecideFailed` violation, and the slice stays as it was.
+
+Give each fact one place in the hierarchy. To treat subtypes differently, react to the supertype once and sort them out with `when`.
 
 ## Read next
 

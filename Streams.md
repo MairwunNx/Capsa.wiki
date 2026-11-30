@@ -1,19 +1,6 @@
 # Streams
 
-A stream is a subscription: a flow of signals that lives as long as the capability needs it. It follows a database, a socket, or a timer, and with `whileVisible` it pauses while nobody sees the screen. A stream shares keys and policies with a one-shot work, see [Work and cancellation](Work-and-cancellation).
-
-<table>
-  <tr>
-    <th>Android</th>
-    <th>iOS</th>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/clock-android.webp" width="280" alt="The clock on Android: the seconds run, the app goes to the background, and after the return the clock goes on from the same second"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/clock-ios.webp" width="280" alt="The clock on iOS: the same pause in the background and the same return"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-  </tr>
-</table>
-
-<sub>The clock counts only while you look at it: in the background the runtime stops its stream. Click a video to watch it in full size.</sub>
+A stream keeps a subscription running: a database, a socket, or a timer. Add `whileVisible = true`, and the runtime pauses it while the screen is hidden, see [When the screen is visible](#when-the-screen-is-visible). You write no lifecycle code. Keys and policies work as for a one-shot work, see [Work and cancellation](Work-and-cancellation).
 
 ## A stream
 
@@ -61,28 +48,43 @@ private fun everySecond(): Flow<ClockSignal> = flow {
 }
 ```
 
-`stream(key, onError, policy, whileVisible, retry) { … }` takes a block that returns a `Flow` of the capability’s signals. Every value of the flow reaches the reactions as a signal. The stream runs until one of these comes:
+The block returns a `Flow` of the capability’s signals, and every value reaches the reactions as a signal. The clock needs nothing else to stop in the background:
 
-- A `cancel` by its key, or a new start under `WorkPolicy.Latest`.
-- The end of the flow.
-- An error. `onError` turns it into a signal, and the stream ends. With `retry` the runtime subscribes again first, see [Debounce and retries](Debounce-and-retries).
-- The end of the host.
+<table>
+  <tr>
+    <th>Android</th>
+    <th>iOS</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/clock-android.webp" width="280" alt="The clock on Android: the seconds run, the app goes to the background, and after the return the clock goes on from the same second"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/clock-ios.webp" width="280" alt="The clock on iOS: the same pause in the background and the same return"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/clock-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+  </tr>
+</table>
 
-A stream usually starts in the bootstrap. A flow from the data layer fits the same way. The list of notes in the demo follows the store of notes through its port:
+<sub>In the background the runtime stops the stream, and the clock goes on from the same second. Click a video to watch it in full size.</sub>
+
+A flow from the data layer fits the same way. The list of notes in the demo follows the store of notes through its port:
 
 ```kotlin
 fun watch() = stream(key = WATCH, onError = { NotesFailed }, policy = WorkPolicy.KeepExisting) { ports.notes().map(::NotesChanged) }
 ```
 
-The runtime calls the block when the run starts, so a port hands out the flow through a function, `() -> Flow<List<Note>>`, and every start gets a fresh one. `stream` has no `debounce`: debounce the flow inside the block when you need it.
+The runtime calls the block on every start, so the port hands out the flow through a function, `() -> Flow<List<Note>>`, and each start gets a fresh one.
+
+A stream usually starts in the bootstrap and runs until one of these comes:
+
+- A `cancel` by its key, or a new start under `WorkPolicy.Latest`.
+- The end of the flow.
+- An error: `onError` turns it into a signal, and the stream ends. With `retry` the runtime subscribes again first, see [Debounce and retries](Debounce-and-retries#retries-in-a-stream). `stream` has no `debounce`: debounce the flow inside the block.
+- The end of the host.
 
 ## Paused while hidden
 
 With `whileVisible = true` the stream runs only while the screen is visible:
 
-- When the screen hides, the runtime cancels the flow and drops its signals that still wait in the queue. The slice keeps its last value.
+- When the screen hides, the runtime cancels the flow and drops its signals still waiting in the queue. The slice keeps its last value.
 - When the screen comes back, the runtime calls the block again and subscribes anew.
-- A stream that starts while the screen is hidden waits for it. The bootstrap of the clock runs before the first frame, and the first tick comes after the UI starts to collect.
+- A stream that starts while the screen is hidden waits for it. The clock’s bootstrap runs when the runtime starts, before the UI collects, and the first tick comes a second after the UI starts to collect.
 - A stream that ended on its own stays ended. The runtime restarts only the runs that were alive when the screen hid.
 
 <picture>
@@ -94,9 +96,12 @@ With `whileVisible = true` the stream runs only while the screen is visible:
 
 The block runs again after every pause, so what a timer shows on return depends on what it counts.
 
-**A timer that counts ticks** adds a second to its slice on every tick, as the clock does. A hidden screen gets no ticks, so the count pauses together with the screen and goes on from the same value. That’s right for the time you looked at a screen, a round of a game, or a workout.
+| The timer counts | After a pause | Fits |
+|---|---|---|
+| Ticks, adding a second to the slice on each, as the clock does | Goes on from the same value: a hidden screen gets no ticks | The time you looked at a screen, a round of a game, a workout |
+| From a fixed point, keeping the deadline in the slice | The first tick already shows the right value, however long the screen was hidden | An offer that ends, a code that expires, a parking ticket |
 
-**A timer that counts from a fixed point** keeps the deadline or the start time in its slice and computes the rest on every tick. After a return the first tick already shows the right value, however long the screen was hidden. That’s right for an offer that ends, a code that expires, or a parking ticket:
+The offer below counts from its deadline:
 
 ```kotlin
 data class OfferSlice(val deadlineMillis: Long? = null, val left: Load<Duration> = Load.Loading)
@@ -142,9 +147,9 @@ A reaction reads no clock, so the stream reads it through the port `nowMillis`, 
 
 ### When not to pause
 
-`whileVisible` stops the work for as long as the screen is hidden. Leave it off when the work must go on in the background:
+Leave `whileVisible` off when the work must go on in the background:
 
-- **The end of a countdown sends a request**, such as the end of a parking session. Under `whileVisible` the request leaves only when the user comes back, or never. Keep the ticks for the screen on a stream with `whileVisible` and the request on a plain work that waits for the deadline:
+- **The end of a countdown sends a request**, such as the end of a parking session. Under `whileVisible` the request would leave only when the user comes back, or never. Keep the ticks on a stream with `whileVisible` and the request on a plain work that waits for the deadline:
 
   ```kotlin
   fun end(deadlineMillis: Long) = work(key = END, onError = { SessionFailed }) {
@@ -156,11 +161,11 @@ A reaction reads no clock, so the stream reads it through the port `nowMillis`, 
 
 - **A download or an upload** that would start over after every pause.
 
-Every work, with or without `whileVisible`, stops together with its host. A job that must outlive the screen belongs to the app: WorkManager on Android, background tasks on iOS.
+Every work stops together with its host. A job that must outlive the screen belongs to the app: WorkManager on Android, background tasks on iOS.
 
 ## When the screen is visible
 
-Nobody reports visibility by hand. The runtime counts the screen as visible while both hold:
+You don’t report visibility by hand. The screen counts as visible while both hold:
 
 - Someone collects a slice from `install`, a projection from `mapState` or `combineState`, or `effects.flow`.
 - The app is in the foreground.
@@ -182,7 +187,7 @@ fun ClockScreen() {
 }
 ```
 
-`collectAsStateWithLifecycle()` and `CollectEffects` stop collecting below `STARTED`, so the back stack and the background hide the screen. Until the first collector the screen counts as hidden.
+`collectAsStateWithLifecycle()` and `CollectEffects` stop below `STARTED`, so the back stack and the background hide the screen. Until the first collector the screen counts as hidden.
 
 Each platform tells the runtime about the foreground in its own way:
 
@@ -195,29 +200,29 @@ Each platform tells the runtime about the foreground in its own way:
 
 ### A rotation
 
-When the last collector leaves, the runtime waits for a grace period before it hides the screen: 1 second by default. A rotation stops the old screen and starts the new one within that time, so the clock keeps running. A short read such as `slice.first()` counts as a collector too, and the screen then stays visible for the grace period.
+When the last collector leaves, the runtime waits a grace period, 1 second by default, before it hides the screen. After a rotation the recreated UI collects again within that time, so the clock keeps running. A short read such as `slice.first()` counts as a collector too and keeps the screen visible for the grace period.
 
-`CapsaVisibility.Watched(grace = …)` in the config of a host changes the period. Take the default config of the host and change only the visibility, so the journal and the work dispatcher stay:
+To change the period, take the host’s default config and replace only the visibility, so the journal and the work dispatcher stay:
 
 ```kotlin
 class ClockViewModel : CapsaViewModel(config = defaultConfig().copy(visibility = CapsaVisibility.Watched(grace = 2.seconds)))
 ```
 
-A screen of `rememberCapsa` passes `config = CapsaScope.defaultConfig().copy(…)`. A host with a logger of its own passes the same logger to `defaultConfig(logger)`.
+A screen of `rememberCapsa` passes `config = CapsaScope.defaultConfig().copy(…)`. A host with its own logger passes it to `defaultConfig(logger)`.
 
 ### `collectAsStateWithLifecycle()`, not `collectAsState()`
 
-`collectAsState()` keeps collecting as long as the composable stays in the composition. On Android, another activity of the app may cover the screen while the app stays in the foreground: the screen then counts as visible, and its streams keep running. In a minimized desktop window it never stops at all. Collect slices, projections, and effects with `collectAsStateWithLifecycle()` and `CollectEffects`.
+`collectAsState()` collects as long as the composable stays in the composition. On Android, when another activity of the app covers the screen, the screen still counts as visible and its streams keep running. In a minimized desktop window it never stops. Collect slices, projections, and effects with `collectAsStateWithLifecycle()` and `CollectEffects`.
 
 ### A collector inside the host
 
-A view model that collects a slice itself keeps the screen visible for good, and `whileVisible` never pauses:
+A view model that collects a slice itself keeps the screen visible while the app is in the foreground. Then `whileVisible` pauses only when the app goes to the background, never on the back stack:
 
 ```kotlin
 class ClockViewModel : CapsaViewModel() {
     private val clock = install(clock())
 
-    // A collector that never leaves: the clock never pauses.
+    // A collector that never leaves: the clock keeps running on the back stack.
     val alwaysOn: StateFlow<ClockSlice> = clock.stateIn(viewModelScope, SharingStarted.Eagerly, ClockSlice())
 
     // A projection reads the slice past the counter: only the UI that collects it makes the screen visible.
@@ -225,7 +230,7 @@ class ClockViewModel : CapsaViewModel() {
 }
 ```
 
-Inside the host, read `.value` or build projections with `mapState` and `combineState`. `launch { slice.collect { } }` has the same trap as `stateIn` with `SharingStarted.Eagerly`. `SharingStarted.WhileSubscribed` passes the collectors of the UI through, so it is safe. [`capsa-detekt`](Installation#lint-with-detekt) reports an eager `stateIn` or `shareIn` inside a host.
+Inside the host, read `.value` or build projections with `mapState` and `combineState`. `launch { slice.collect { } }` has the same trap as `stateIn` with `SharingStarted.Eagerly`. `SharingStarted.WhileSubscribed` passes the UI’s collectors through, so it is safe. [`capsa-detekt`](Installation#lint-with-detekt) reports an eager `stateIn` or `shareIn` inside a host.
 
 A test of a `CapsaViewModel` without UI has the opposite problem: nobody collects, so streams with `whileVisible` never start. [Testing](Testing) shows how to collect there.
 

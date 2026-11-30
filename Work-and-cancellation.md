@@ -1,23 +1,10 @@
 # Work and cancellation
 
-A work is a request or a subscription that a capability describes as data. A reaction returns it in a `Decision`, and the runtime runs it, cancels it by its key, and drops the answers that come too late. This page covers one-shot works: keys, policies, cancellation, and the order of answers. Subscriptions live on [Streams](Streams).
-
-<table>
-  <tr>
-    <th>Android</th>
-    <th>iOS</th>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/search-android.webp" width="280" alt="The search on Android: the user types a fruit letter by letter, and the list shows only the fruits for the last query"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/search-ios.webp" width="280" alt="The search on iOS: the same typing and the same results"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-  </tr>
-</table>
-
-<sub>Every letter restarts the request, and a slow answer for an old query never replaces the results of the new one. Click a video to watch it in full size.</sub>
+A capability describes its requests as data, and the runtime runs them, cancels them by key, and drops the results of the runs it cancelled. You write no jobs, no request ids, and no checks against the current query. This page covers one-shot works. Subscriptions live on [Streams](Streams).
 
 ## A work
 
-The search of the demo sends a request for every query and shows the results:
+The search of the demo sends a request for every query:
 
 ```kotlin
 import com.mairwunnx.capsa.Capability
@@ -64,23 +51,30 @@ fun search(ports: SearchPorts): Capability<SearchSlice> = capability<SearchSlice
 }
 ```
 
-`work(key, onError, …) { … }` describes one call:
+`work(key, onError) { … }` describes one call:
 
-- The block is a `suspend` function. It may make several calls, and it returns one signal of the capability, here `ResultsLoaded`.
-- `onError` turns an exception of the block into a signal too, here `SearchFailed`. So the slice always learns how the request ended, and a failure becomes state, not a crash.
-- The reaction only describes the work. The runtime starts it after the reaction returns, on the work dispatcher of the host: `Dispatchers.Default`. The answer comes back into the queue of facts, and a reaction handles it like any other signal.
+- The block is a `suspend` function that returns one signal of the capability, here `ResultsLoaded`.
+- `onError` turns an exception into a signal, here `SearchFailed`. A failure becomes state, not a crash.
+- The runtime starts the work after the reaction returns, on the work dispatcher of the config, `Dispatchers.Default` by default. The result comes back as a signal, and a reaction handles it like any other.
 
-The pause before the request, `debounce`, has a page of its own: [Debounce and retries](Debounce-and-retries).
+<table>
+  <tr>
+    <th>Android</th>
+    <th>iOS</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/search-android.webp" width="280" alt="The search on Android: the user types a fruit letter by letter, and the list shows only the fruits for the last query"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/search-ios.webp" width="280" alt="The search on iOS: the same typing and the same results"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/search-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+  </tr>
+</table>
+
+<sub>Every letter restarts the request, and a slow result for an old query never replaces the new results. Click a video to watch it in full size.</sub>
+
+The pause before the request, `debounce`, and `retry` live on [Debounce and retries](Debounce-and-retries).
 
 ## Keys
 
-Every work has a `WorkKey`. Keep it in a `private val` of the capability file:
-
-```kotlin
-private val SEARCH = WorkKey("search")
-```
-
-The key names the work for the policy, for a cancel, and for the journal. The runtime adds the name of the capability to it, so the weather and the tasks of the dashboard both use `WorkKey("load")` without a clash. A capability with two works gives them two keys: the note details of the demo watch the note under `WATCH` and save the star under `STAR`.
+Every work has a `WorkKey`, kept in a `private val` of the capability file. The key names the work for the policy, for a cancel, and for the journal. The runtime prefixes it with the capability’s name, so two capabilities may both use `WorkKey("load")`. A capability with two works gives them two keys: the note details of the demo watch the note under `WATCH` and save the star under `STAR`.
 
 ## Policies
 
@@ -92,7 +86,7 @@ A policy decides what happens when a work starts while an earlier run with the s
 | `WorkPolicy.KeepExisting` | Does nothing while the earlier run is active | An initial load, a subscription, a submit button |
 | `WorkPolicy.Parallel` | Runs next to the earlier one | Independent requests under one key, such as the uploads of several photos |
 
-The profile form sends itself with `KeepExisting`, so a second tap on Save sends nothing while the first request runs:
+The profile form sends with `KeepExisting`, so a second tap on Save sends nothing while the first request runs:
 
 ```kotlin
 fun send(name: String, email: String) = work(key = SEND, onError = { ProfileFailed }, policy = WorkPolicy.KeepExisting) {
@@ -101,24 +95,24 @@ fun send(name: String, email: String) = work(key = SEND, onError = { ProfileFail
 }
 ```
 
-`KeepExisting` ignores the new start even when it carries other parameters. A reload with a new filter under `KeepExisting` shows the answer for the old filter, so anything that depends on input takes `Latest`. `KeepExisting` also ignores a start while an earlier run waits for the screen to come back, see [Streams](Streams).
+`KeepExisting` ignores a new start even with other parameters: a reload with a new filter would show the result for the old one. So anything that depends on input takes `Latest`. `KeepExisting` also ignores a start while an earlier run waits for the screen to come back, see [Streams](Streams#paused-while-hidden).
 
 ## Cancellation
 
-A decision cancels works by their keys. A blank query in the search cancels the request that still runs:
+A decision cancels works by key. A blank query in the search cancels the running request:
 
 ```kotlin
 Decision(state = state.copy(query = "", results = Load.Loaded(emptyList())), cancel = SEARCH)
 ```
 
-- `cancel` takes one key, `cancels` a list. A key with nothing running is fine: the runtime skips it.
+- `cancel` takes one key, `cancels` a list. A key with nothing running is fine.
 - A cancel stops every run of the key, the runs of `Parallel` too.
-- A cancel goes before a start in the same decision, so `cancel = LOAD` together with `work = works.load()` restarts the load. Under `Latest` the start alone does the same.
-- The end of the host cancels every work: the view model is cleared, or the screen of `rememberCapsa` leaves the composition for good.
+- A cancel goes before a start in the same decision, so `cancel = LOAD` with `work = works.load()` restarts the load. Under `Latest` the start alone does the same.
+- The end of the host cancels every work: the view model is cleared, or Compose retires the runtime of `rememberCapsa`, see [Hosting](Hosting).
 
-### Stale answers
+### Stale results
 
-A cancelled request may still answer. Its signal may already wait in the queue, or the answer may arrive between the cancel and the next fact. The runtime remembers the runs it cancelled and drops their signals before any reaction sees them. So a late answer for “ca” never replaces the results for “cat”, and the capability needs no request ids and no checks against the current query.
+A cancelled request may still return a result: its signal may already wait in the queue, or arrive just after the cancel. The runtime remembers the runs it cancelled and drops their signals before any reaction sees them. A late result for “ca” never replaces the results for “cat”.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/stale-signal-dark.svg">
@@ -129,17 +123,17 @@ The journal shows a dropped signal as `search: drop signal ResultsLoaded(…) fr
 
 ### A cancel doesn’t undo the request
 
-A cancel stops the coroutine of the work. A request that has already reached the server ran there anyway: the like may be saved, the form may be sent. Capsa only makes sure that its answer doesn’t reach the slice.
+A cancel stops the work’s coroutine, not the server. The server may have already processed the request: the like may be saved, the form may be sent. Capsa only drops the signal with the result.
 
-So send requests that survive a cancel. The like of the demo sends the state it wants, `setLiked(true)`, not a toggle. When a second tap cancels the first request, the server still ends with the last state. A request that must never run twice, such as a payment, needs an idempotency key that the server checks.
+So send requests that survive a cancel. The like of the demo sends the state it wants, `setLiked(true)`, not a toggle, so the server ends with the last state. A request that must never run twice, such as a payment, needs an idempotency key that the server checks.
 
 ## The order of works
 
-A decision may start several works. They start in the order of the decision, `work` first and then the list `works`. Then they run concurrently, and their answers come in the order they finish. Don’t rely on the order of the answers.
+A decision starts its works in order, `work` first and then the list `works`. They run concurrently, and their signals come in the order they finish, so don’t rely on it.
 
 ### One after another
 
-When a work needs the result of another, start it in the reaction to the other’s answer. This weather tile first finds the city and then loads the temperature there:
+When a work needs another’s result, start it in the reaction to its signal. This weather tile finds the city and then loads its temperature:
 
 ```kotlin
 sealed interface ForecastSignal : Signal
@@ -168,9 +162,9 @@ fun forecast(ports: ForecastPorts): Capability<WeatherSlice> = capability<Weathe
 
 Each step is a fact in the journal, and a test checks the slice between the steps.
 
-### Together, with one answer
+### Together, with one signal
 
-When the screen needs two answers at once, ask for both inside one work with `async`:
+When the screen needs two results at once, ask for both inside one work with `async`:
 
 ```kotlin
 val works = object {
@@ -184,7 +178,7 @@ val works = object {
 }
 ```
 
-The two requests run side by side and end in one signal. When one of them fails, `coroutineScope` cancels the other, and `onError` gets one error. Two separate works would bring two answers and a slice that is half loaded in between. When the two parts of the screen load and fail on their own, as the tiles of the dashboard do, keep them in two capabilities instead.
+The two requests run side by side and end in one signal. When one fails, `coroutineScope` cancels the other, and `onError` gets one error. Two separate works would leave the slice half loaded in between. When two parts of the screen load and fail on their own, as the tiles of the dashboard do, keep them in two capabilities instead.
 
 ## Read next
 

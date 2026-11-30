@@ -1,6 +1,6 @@
 # Errors and crash-free release
 
-A bug in a capability shouldn’t cost the user the app. Capsa crashes a debug build at once, so you see the bug while you write it, and keeps a release build running on the last good state. In both cases the report tells you which facts led to the failure.
+A bug in a capability shouldn’t cost the user the app. Capsa crashes a debug build at once, so you see the bug while you write it, and in a release build the screen goes on with the slice it had before the bug. You set nothing up for it.
 
 <table>
   <tr>
@@ -22,18 +22,36 @@ A bug in a capability shouldn’t cost the user the app. Capsa crashes a debug b
 - `true`: Capsa crashes the app at once, so the bug can’t hide during development.
 - `false`: Capsa hands the error to the logger, and the screen keeps working on its last good state.
 
-Capsa detects the build itself. On Android it reads the `debuggable` flag of the app at startup, on iOS and macOS it checks `Platform.isDebugBinary`, and on the JVM it takes `false`. When detection fails, the value stays `false`, so a release build never crashes because of it. To decide yourself, set it before the first screen, for example in `Application.onCreate`:
+Capsa detects the build itself, and when detection fails, the value stays `false`, so a release build never crashes because of it. To decide yourself, set it before the first screen, for example in `Application.onCreate`:
 
 ```kotlin
 Capsa.failFast = BuildConfig.DEBUG
 ```
 
-A host reads the value once, when it is created.
+A host reads the value once, when it is created. Detection reads the `debuggable` flag of the app on Android and `Platform.isDebugBinary` on iOS and macOS, and takes `false` on the JVM.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/crash-free-dark.svg">
   <img alt="The same bug in two builds. Debug, Capsa.failFast = true: the app crashes with CapsaViolationException, and the report lists the history of facts. Release, Capsa.failFast = false: the error goes to CapsaLogger, the slice stays as it was before the fact, and the next facts run as usual" src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/crash-free-light.svg">
 </picture>
+
+## The logger
+
+A release build wants the errors in a crash reporter. Pass a logger of your own to the host:
+
+```kotlin
+val logger = CapsaLogger { level, error, message ->
+    if (level == CapsaLogger.Level.Error) crashReporter.record(error, message())
+}
+
+class ProfileViewModel(ports: ProfilePorts, logger: CapsaLogger) : CapsaViewModel(logger = logger) {
+    val state: StateFlow<ProfileSlice> = install(profileForm(ports))
+}
+```
+
+`rememberCapsa(logger = …)` takes it the same way. The message is lazy: call `message()` only for a line you write, and a skipped journal costs almost nothing. The crash-free screen of the demo uses a logger that shows the last error on the screen, as the video shows.
+
+`CapsaLogger` receives the runtime journal at the `Debug` level and the errors at the `Error` level. `CapsaLogger.Default` writes to Logcat on Android, to `NSLog` on iOS and macOS, and to `System.err` on the JVM, with the tag `Capsa`. It writes errors always and the journal only while `failFast` is on, so a release build neither spends time on the journal nor puts the user’s data in the system log.
 
 ## What Capsa catches
 
@@ -52,7 +70,7 @@ Each of these goes to the error policy: a crash with `failFast`, a line at the `
 Capsa doesn’t catch everything:
 
 - **A failing work is no bug.** Its exception goes to `onError`, which turns it into a signal of the capability. That is the normal path, see [Work and cancellation](Work-and-cancellation).
-- **Fatal errors pass through.** Out of memory, an internal error of the virtual machine, or a missing class crash every build: the process can’t go on after them.
+- **Fatal errors pass through.** On the JVM and Android, out of memory, an internal error of the virtual machine, or a missing class crash every build: the process can’t go on after them.
 - **Code outside Capsa.** A composable, a coroutine of your own, or a `viewModelScope` projection is not covered. Build projections on `capsaScope`, see [Projections](Projections).
 
 ## The report
@@ -77,29 +95,11 @@ Capsa history, newest last:
 
 ## Readable facts
 
-The history and the journal print facts with `toString()`. A `data class` or a `data object` prints its name and its values, and R8 keeps that text. A plain `class` prints `a.b@1f2e` in a release report, and nobody can read it.
+The history and the journal print facts with `toString()`. A `data class` or a `data object` prints its name and its values, and R8 keeps that text. A plain `class` prints `a.b@1f2e` in a release report, and nobody can read it. So make every fact and effect a `data class` or a `data object`.
 
-So every fact and effect is a `data class` or a `data object`. In a debug build the journal of a host checks it: `LoggingCapsaObserver` throws on a fact without a readable `toString()`. The parameter `checkReadableFacts` turns the check on, and by default it follows `Capsa.failFast`. [`capsa-detekt`](Installation#lint-with-detekt) finds such a fact earlier, when detekt runs.
+A debug build checks it: `LoggingCapsaObserver` throws on a fact without a readable `toString()`. The parameter `checkReadableFacts` turns the check on, and by default it follows `Capsa.failFast`. [`capsa-detekt`](Installation#lint-with-detekt) finds such a fact earlier, when detekt runs.
 
-On Kotlin/Native the check can’t read class names, so it looks only at the end of the text: a fact whose `toString()` ends with `@` and its own hash code in hex counts as unreadable. A `data class` always ends with `)` and passes. A fact with a `toString()` of your own that ends that way would fail a debug build by mistake. Keep facts `data`, and the case never comes up.
-
-## The logger
-
-`CapsaLogger` receives the runtime journal at the `Debug` level and the errors at the `Error` level. `CapsaLogger.Default` writes to Logcat on Android, to `NSLog` on iOS and macOS, and to `System.err` on the JVM, with the tag `Capsa`. It writes errors always and the journal only while `failFast` is on, so a release build neither spends time on the journal nor puts the user’s data in the system log.
-
-A release build wants the errors in a crash reporter. Pass a logger of your own to the host:
-
-```kotlin
-val logger = CapsaLogger { level, error, message ->
-    if (level == CapsaLogger.Level.Error) crashReporter.record(error, message())
-}
-
-class ProfileViewModel(ports: ProfilePorts, logger: CapsaLogger) : CapsaViewModel(logger = logger) {
-    val state: StateFlow<ProfileSlice> = install(profileForm(ports))
-}
-```
-
-`rememberCapsa(logger = …)` takes it the same way. The message is lazy: call `message()` only for a line you write, and a skipped journal costs almost nothing. The crash-free screen of the demo uses a logger that shows the last error on the screen, as the video shows.
+On Kotlin/Native the check can’t read class names, so it counts a `toString()` that ends with `@` and the fact’s own hash code in hex as unreadable. A `data class` always passes, but a `toString()` of your own that ends that way would fail a debug build by mistake.
 
 ## Handle an error yourself
 

@@ -1,51 +1,53 @@
 # 📦 Capsa
 
-Capsa is a Kotlin Multiplatform engine for screens built from small capabilities. Each capability owns one slice of the screen’s state and declares its async work as data: the runtime starts that work, cancels it, and drops stale results.
+Capsa builds a screen from small capabilities. Each one owns a slice of the screen’s state and declares its async work as data: the runtime starts that work, cancels it, and drops stale results. It runs on Android, iOS, macOS, and the JVM.
 
-Capsa implements [Capability Slice Architecture](https://github.com/MairwunNx/Capability-Slice-Architecture) (CSA) on Android, iOS, macOS, and the JVM. This wiki shows how to build a screen with Capsa. The [CSA wiki](https://github.com/MairwunNx/Capability-Slice-Architecture/wiki) explains why the rules are what they are.
+A whole counter screen:
 
-## One picture
+```kotlin
+context(_: CapabilityScope)
+fun counter(): Capability<CounterSlice> = capability<CounterSlice, CounterIntent, Nothing>(name = "counter", initial = CounterSlice()) {
+    onIntent<PlusClicked> { state, _ -> Decision(state = state.copy(count = state.count + 1)) }
+    onIntent<MinusClicked> { state, _ -> Decision(state = state.copy(count = state.count - 1)) }
+    onIntent<ResetClicked> { _, _ -> Decision(state = CounterSlice()) }
+}
 
-The UI sends an intent, a capability decides what it means for its slice, and the runtime carries out the rest: it starts the work, turns the new slice into a UI model, and hands the effects to the host.
+@Composable
+fun CounterScreen() {
+    val screen = rememberCapsa { expose(install(counter())) }
+    val state by screen.state.collectAsStateWithLifecycle()
+    CounterContent(state, onIntent = screen::send)
+}
+```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/flow-dark.svg">
-  <img alt="How a fact flows through a Capsa screen: the UI sends an intent, the runtime calls decide on a capability, the decision starts a work, the work answers with a signal, the projection turns the new slice into a UI model, and the host performs the effects" src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/flow-light.svg">
-</picture>
+[Getting started](Getting-started) builds it step by step, with its test.
 
-## Where to go
-
-### You’re new to Capsa
-
-Read these pages in order. After the third one you have a working screen with a test.
+## Start here
 
 | Page | What you get |
 |---|---|
-| [Installation](Installation) | Capsa in your Gradle build, with the version catalog and the BOM |
-| [Requirements](Requirements) | The minimum Kotlin, Android, JVM, iOS, and macOS, and where each one comes from |
-| [Getting started](Getting-started) | A counter screen and its test, in about 15 minutes |
+| [Installation](Installation) | Capsa in your Gradle build |
+| [Getting started](Getting-started) | The counter and its test, in about 15 minutes |
 | [Concepts](Concepts) | Every entity of Capsa in one table |
-| [Capabilities and slices](Capabilities-and-slices) | How to write a capability: its types, its bootstrap, its reactions, and its decisions |
-| [Hosting](Hosting) | Where the runtime lives: `CapsaViewModel` or `rememberCapsa`, and how to choose |
+| [Capabilities and slices](Capabilities-and-slices) | Every part of a capability |
+| [Hosting](Hosting) | Where the runtime lives: `CapsaViewModel` or `rememberCapsa` |
 
-Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), [Testing](Testing), [Observability](Observability), and [Performance](Performance).
+Then the async part: [Work and cancellation](Work-and-cancellation), [Streams](Streams), [Debounce and retries](Debounce-and-retries). After it, [Effects](Effects), [Projections](Projections), [Saving state](Saving-state), [Testing](Testing), [Observability](Observability), and [Performance](Performance). [Requirements](Requirements) lists the minimum versions of every platform.
 
-### You’re moving a screen to Capsa
+## How a fact flows
 
-[Migrating a screen](Migrating-a-screen) takes a screen from MVVM to capabilities step by step, while the old screen keeps working next to the new one.
+The UI sends an intent, and a capability decides what it means for its slice. The runtime starts the works of the decision and hands its effects to the host, and a projection turns the new slice into a UI model.
 
-### You have a question
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/flow-dark.svg">
+  <img alt="How a fact flows through a Capsa screen: the UI sends an intent, the runtime calls decide on a capability, the decision starts a work, the work returns a signal, the projection turns the new slice into a UI model, and the host performs the effects" src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/flow-light.svg">
+</picture>
 
-[FAQ](FAQ) answers the first ones: why not MVI, a small screen, a UI without Compose, DI containers, and SwiftUI.
+## More
 
-### You work with a coding agent
-
-[AI agents](AI-agents) installs the `capsa` skill and its commands. The agent then sets Capsa up, moves a screen, writes a new one, or reviews code against the rules of CSA.
-
-## The demo app
-
-Every example in this wiki is a screen of the demo app in [`kotlin/samples`](https://github.com/MairwunNx/Capsa/tree/master/kotlin/samples): a counter, a search, a like, a clock, a profile form, a dashboard, a crash-free screen, and two screens that talk. It runs on Android, iOS, and the desktop.
-
-## Working on Capsa
-
-[Releasing](Releasing) shows how a version gets out and what the weekly autopilot does.
+- **Moving a screen to Capsa:** [Migrating a screen](Migrating-a-screen) takes it from MVVM step by step, while the old screen keeps working.
+- **A question:** the [FAQ](FAQ) answers the first ones, such as why not MVI and whether a small screen needs Capsa.
+- **A coding agent:** [AI agents](AI-agents) installs the `capsa` skill, which sets Capsa up, moves a screen, writes a new one, or reviews code.
+- **The demo app:** every example here is a screen of [`kotlin/samples`](https://github.com/MairwunNx/Capsa/tree/master/kotlin/samples), on Android, iOS, and the desktop.
+- **The rules behind it:** Capsa implements [Capability Slice Architecture](https://github.com/MairwunNx/Capability-Slice-Architecture) (CSA). The [CSA wiki](https://github.com/MairwunNx/Capability-Slice-Architecture/wiki) explains why the rules are what they are.
+- **Working on Capsa:** [Releasing](Releasing) shows how a version gets out and what the weekly autopilot does.

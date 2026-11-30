@@ -1,23 +1,11 @@
 # Getting started
 
-On this page you build the counter of the demo app: a number and three buttons. You write its facts, its slice, its capability, the screen, and a test. It takes about 15 minutes. Add Capsa to your build first, as [Installation](Installation) shows.
+You build the counter of the demo app: a number and three buttons, its capability, its screen, and a test. It takes about 15 minutes. Add Capsa to your build first, as [Installation](Installation) shows.
 
-<table>
-  <tr>
-    <th>Android</th>
-    <th>iOS</th>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-android.webp" width="280" alt="The counter on Android: taps on plus and minus change the number, Reset brings it back to zero"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-ios.webp" width="280" alt="The counter on iOS: the same screen and the same taps"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
-  </tr>
-</table>
-
-<sub>The same Kotlin code on both platforms. Click a video to watch it in full size.</sub>
 
 ## 1. The facts
 
-The user taps three buttons, so the counter owns three intents. An `Intent` is a fact that comes from the UI. The intents of a capability share a sealed interface, so the capability can name them all with one type:
+Three buttons make three intents. An `Intent` is a fact from the UI, and the intents of one capability share a sealed interface:
 
 ```kotlin
 import com.mairwunnx.capsa.Intent
@@ -28,11 +16,11 @@ data object MinusClicked : CounterIntent
 data object ResetClicked : CounterIntent
 ```
 
-Facts are `data object` or `data class`. The runtime prints them in its journal and in crash reports, so their `toString()` must read well.
+Make facts a `data object` or a `data class`: the runtime prints them in its journal and in crash reports.
 
 ## 2. The slice
 
-The slice is the state of one capability. It holds what the data means, a number, and leaves the text to the screen:
+The slice is the state of one capability. It holds a number and leaves the text to the screen:
 
 ```kotlin
 data class CounterSlice(val count: Int = 0)
@@ -40,7 +28,7 @@ data class CounterSlice(val count: Int = 0)
 
 ## 3. The capability
 
-A capability is a pure function from the slice and a fact to a decision. You build it with `capability` and one reaction per intent:
+A capability turns the slice and a fact into a decision, with one reaction per intent:
 
 ```kotlin
 import com.mairwunnx.capsa.Capability
@@ -56,17 +44,13 @@ fun counter(): Capability<CounterSlice> = capability<CounterSlice, CounterIntent
 }
 ```
 
-- The three type arguments name what the capability owns: its slice, its intents, and its signals. The counter starts no async work, so it has no signals of its own, and `Nothing` says so.
-- `onIntent` reacts to one of the capability’s own intents. It returns a `Decision`: here only the new slice, later also works, effects, and signals.
-- `context(_: CapabilityScope)` lets only a host and a test create the capability. The UI and the data layer can’t call `counter()`.
+- The type arguments name the slice, the intents, and the signals. The counter starts no async work, so its signals are `Nothing`.
+- `onIntent` returns a `Decision`: here only the new slice, later also works, effects, and signals.
+- `context(_: CapabilityScope)` lets only a host and a test create the capability.
 
 ## 4. The screen
 
-The screen needs a host: the place where the runtime lives. Capsa has two, and the counter works the same on both.
-
-### Right in the composition
-
-`rememberCapsa` keeps the runtime for this place in the composition, without a view model. Its lambda installs the capability and exposes its slice to the screen:
+The host is where the runtime lives. `rememberCapsa` keeps it in the composition: its lambda installs the capability and exposes the slice to the screen.
 
 ```kotlin
 import androidx.compose.foundation.layout.Arrangement
@@ -104,11 +88,24 @@ fun CounterContent(state: CounterSlice, onIntent: (Intent) -> Unit) {
 }
 ```
 
-`collectAsStateWithLifecycle()` reads the slice while the screen is started, and `send` hands each tap to the runtime.
+`collectAsStateWithLifecycle()` collects the slice while the lifecycle is at least `STARTED`, and `send` passes each intent to the runtime. The same code runs on Android and iOS:
+
+<table>
+  <tr>
+    <th>Android</th>
+    <th>iOS</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-android.webp" width="280" alt="The counter on Android: taps on plus and minus change the number, Reset brings it back to zero"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-android.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+    <td align="center"><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/counter-ios.webp" width="280" alt="The counter on iOS: the same screen and the same taps"></a><br><br><a href="https://github.com/MairwunNx/Capsa/blob/master/docs/media/counter-ios.mp4"><img src="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/media/watch-en.png" height="40" alt="Watch the video"></a></td>
+  </tr>
+</table>
+
+<sub>Click a video to watch it in full size.</sub>
 
 ### In a view model
 
-`CapsaViewModel` is an AndroidX `ViewModel` on Android, iOS, and the desktop. It installs the capability in its constructor, and the screen gets it like any other view model:
+If your project already creates view models, extend `CapsaViewModel`. It is an AndroidX `ViewModel` and works on Android, iOS, and the desktop. Your subclass installs the capability in its constructor:
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -129,15 +126,7 @@ fun CounterScreen(viewModel: CounterViewModel = viewModel { CounterViewModel() }
 }
 ```
 
-### Which one
-
-| Take | When |
-|---|---|
-| `rememberCapsa` with a lambda | A small Compose screen: one to three capabilities and little wiring |
-| `rememberCapsa` with a `CapsaComposable` class | Compose without view models, or a big screen with many capabilities and effect handlers of its own |
-| `CapsaViewModel` | Your project already creates view models, through DI or `viewModel { }`, or the UI isn’t Compose, such as SwiftUI |
-
-The capability doesn’t change between hosts, and neither does its test. [Hosting](Hosting) covers both hosts in depth.
+The capability and its test don’t change between hosts. [Hosting](Hosting#which-host) helps you choose.
 
 ## 5. The test
 
@@ -182,17 +171,17 @@ class CounterTest {
 ```
 
 - `inCapabilityScope` gives the test the scope to create the capability.
-- `replay` feeds facts straight into the capability and returns a `Replay` with the slice after them in `state`. It runs no works, so it fits a pure decision like this one.
+- `replay` feeds facts straight into the capability and returns the slice after them in `state`. It runs no works.
 - `capsaHarness` runs the real runtime on virtual time. `append` only queues a fact, and `runCurrent()` handles what is due.
 
 Run the tests with `./gradlew jvmTest`, or with `./gradlew allTests` on every target.
 
 ## What’s next
 
-The counter has no async work, no effects, and one capability. The next pages add them one at a time:
+The next pages add async work, effects, and more capabilities:
 
 - [Capabilities and slices](Capabilities-and-slices): the bootstrap, signals, and decisions with works.
 - [Hosting](Hosting): effects on the screen, saved state, and the lifetime of the runtime.
-- [Work and cancellation](Work-and-cancellation): the search screen, where every letter cancels the old request.
+- [Work and cancellation](Work-and-cancellation): the search screen, where each new letter restarts the request under the same key, and `WorkPolicy.Latest` cancels the previous one.
 
 The whole counter lives in [`kotlin/samples`](https://github.com/MairwunNx/Capsa/tree/master/kotlin/samples/shared/src/commonMain/kotlin/com/mairwunnx/capsa/samples/counter).

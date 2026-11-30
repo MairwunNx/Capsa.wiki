@@ -1,8 +1,72 @@
 # Hosting
 
-The host is the entry point of a screen. It installs the capabilities, gives the screen one UI model, sends the user’s intents into the runtime, and performs the effects. It makes no product decisions: those stay in the capabilities.
+The host is the entry point of a screen: it installs the capabilities, starts the runtime, hands the UI one model, passes the user’s intents to the runtime, and hands the effects to their handlers. A whole host can fit on one line:
 
-Capsa has two hosts. `CapsaViewModel` lives in an AndroidX `ViewModel`, and `rememberCapsa` lives right in the Compose composition, with a class or with a lambda. The capabilities, the projections, and the tests stay the same on both.
+```kotlin
+val screen = rememberCapsa { expose(install(counter())) }
+val state by screen.state.collectAsStateWithLifecycle()
+```
+
+The host makes no product decisions: those stay in the capabilities. The capabilities, the projections, and the tests stay the same on every host.
+
+## Which host
+
+| Host | Take it when |
+|---|---|
+| `rememberCapsa` with a lambda | A small Compose screen: one to three capabilities and little wiring |
+| `rememberCapsa` with a `CapsaComposable` class | Compose without view models, such as on the desktop, or a big screen with effect handlers of its own |
+| `CapsaViewModel` | Your project already creates view models, the UI isn’t Compose (SwiftUI), or the runtime must keep its works while the screen is on the back stack, and the navigation has no `RetainedValuesStore` per entry |
+
+One project may use all three. Don’t move a working screen to another host without a reason.
+
+## `rememberCapsa` with a lambda
+
+The lambda gets `CapsaScope` as its receiver, installs the capabilities, and ends with `expose`. `expose(state)` hands the screen a `CapsaHandle`: the `state` you passed, `send`, `signal`, and `effects`. The state can be a slice, a projection, a `data class` of several flows, or `Unit`:
+
+```kotlin
+@Composable
+fun LikeScreen(server: LikeServer, onLikeError: () -> Unit) {
+    val like = rememberCapsa {
+        val like = install(likes(LikePorts(server::setLiked), likes = server.likes))
+        expose(like.mapState(capsaScope) { it.toUi() })
+    }
+    val ui by like.state.collectAsStateWithLifecycle()
+    CollectEffects(like.effects, effectHandlers { on<ShowLikeError> { onLikeError() } })
+    LikeContent(ui, onIntent = like::send)
+}
+```
+
+The receiver also offers `installSaved`, `handleEffects { }`, `onEffectFailed { }`, and `capsaScope`. The lambda returns either a handle or a `CapsaComposable`: anything else, or a lambda that installs and also returns a class, throws at once.
+
+## `rememberCapsa` with a class
+
+A bigger screen moves its body into a class that extends `CapsaComposable`. It takes the `CapsaScope` that `rememberCapsa` passes, and whatever the screen needs:
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mairwunnx.capsa.compose.CapsaComposable
+import com.mairwunnx.capsa.compose.CapsaScope
+import com.mairwunnx.capsa.compose.CollectEffects
+import com.mairwunnx.capsa.compose.rememberCapsa
+import com.mairwunnx.capsa.effectHandlers
+import com.mairwunnx.capsa.mapState
+import kotlinx.coroutines.flow.StateFlow
+
+class LikeCapsule(scope: CapsaScope, server: LikeServer) : CapsaComposable(scope) {
+    private val like = install(likes(LikePorts(server::setLiked), likes = server.likes))
+    val ui: StateFlow<LikeUi> = like.mapState(capsaScope) { it.toUi() }
+}
+
+@Composable
+fun LikeScreen(onLikeError: () -> Unit) {
+    val like = rememberCapsa { LikeCapsule(this, Backend.likes) }
+    val ui by like.ui.collectAsStateWithLifecycle()
+    CollectEffects(like.effects, effectHandlers { on<ShowLikeError> { onLikeError() } })
+    LikeContent(ui, onIntent = like::send)
+}
+```
 
 <table>
   <tr>
@@ -17,19 +81,11 @@ Capsa has two hosts. `CapsaViewModel` lives in an AndroidX `ViewModel`, and `rem
 
 <sub>The like screen runs on <code>rememberCapsa</code> with a class, without a view model. Click a video to watch it in full size.</sub>
 
-## Which host
-
-| Host | Take it when |
-|---|---|
-| `CapsaViewModel` | Your project already creates view models, through DI or `viewModel { }`. The screen must keep its works on the back stack, and the navigation keeps no `RetainedValuesStore` per entry. The UI isn’t Compose, such as SwiftUI |
-| `rememberCapsa` with a `CapsaComposable` class | Compose without view models, for example on the desktop. A big screen with many capabilities and effect handlers of its own. A screen that moves off `CapsaViewModel`: the body of the class stays the same |
-| `rememberCapsa` with a lambda | A small Compose screen: one to three capabilities and little wiring |
-
-One project may use all three. Don’t move a working screen to another host without a reason.
+The body has the same `install`, `installSaved`, `handleEffects()`, and `capsaScope` as a `CapsaViewModel`, so a screen moves between the two without changes. The constructor runs once, and the runtime starts right after it, on the main thread. Decisions run on `Dispatchers.Main.immediate`, works on `Dispatchers.Default`.
 
 ## `CapsaViewModel`
 
-A screen extends `CapsaViewModel` and installs its capabilities in the constructor. The profile form of the demo keeps its input through the death of the process and shows the UI model of a projection:
+A view model extends `CapsaViewModel` and installs its capabilities in the constructor. The profile form of the demo keeps its input through the death of the process:
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -73,77 +129,17 @@ fun ProfileScreen(onSaved: () -> Unit) {
 | `onEffectFailed(effect, error)` | Protected: what happens when such a handler throws |
 | `capsaScope` | Protected: the scope for projections, with the error policy of Capsa |
 
-The runtime starts when the constructor ends, or earlier on the first `send` or access to `effects`. So install everything first. Decisions run on the thread of `viewModelScope`, the main thread. Works run on `Dispatchers.Default`.
-
-## `rememberCapsa` with a class
-
-A class extends `CapsaComposable`. Its body looks like a `CapsaViewModel`: the same `install`, `installSaved`, `handleEffects()`, and `capsaScope`. The constructor takes the `CapsaScope` that `rememberCapsa` passes, and whatever the screen needs:
-
-```kotlin
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mairwunnx.capsa.compose.CapsaComposable
-import com.mairwunnx.capsa.compose.CapsaScope
-import com.mairwunnx.capsa.compose.CollectEffects
-import com.mairwunnx.capsa.compose.rememberCapsa
-import com.mairwunnx.capsa.effectHandlers
-import com.mairwunnx.capsa.mapState
-import kotlinx.coroutines.flow.StateFlow
-
-class LikeCapsule(scope: CapsaScope, server: LikeServer) : CapsaComposable(scope) {
-    private val like = install(likes(LikePorts(server::setLiked), likes = server.likes))
-    val ui: StateFlow<LikeUi> = like.mapState(capsaScope) { it.toUi() }
-}
-
-@Composable
-fun LikeScreen(onLikeError: () -> Unit) {
-    val like = rememberCapsa { LikeCapsule(this, Backend.likes) }
-    val ui by like.ui.collectAsStateWithLifecycle()
-    CollectEffects(like.effects, effectHandlers { on<ShowLikeError> { onLikeError() } })
-    LikeContent(ui, onIntent = like::send)
-}
-```
-
-The class runs its constructor once, and the runtime starts right after it, on the main thread. Decisions run on `Dispatchers.Main.immediate`, works on `Dispatchers.Default`.
-
-## `rememberCapsa` with a lambda
-
-A small screen needs no class. The lambda gets `CapsaScope` as its receiver, installs the capabilities, and ends with `expose`. The counter does it in one line:
-
-```kotlin
-val screen = rememberCapsa { expose(install(counter())) }
-val state by screen.state.collectAsStateWithLifecycle()
-```
-
-`expose(state)` hands the screen a `CapsaHandle`: the `state` you passed, `send`, `signal`, and `effects`. The state can be a projection, a `data class` of several flows, or `Unit`. The like screen without a class looks like this:
-
-```kotlin
-@Composable
-fun LikeScreen(server: LikeServer, onLikeError: () -> Unit) {
-    val like = rememberCapsa {
-        val like = install(likes(LikePorts(server::setLiked), likes = server.likes))
-        expose(like.mapState(capsaScope) { it.toUi() })
-    }
-    val ui by like.state.collectAsStateWithLifecycle()
-    CollectEffects(like.effects, effectHandlers { on<ShowLikeError> { onLikeError() } })
-    LikeContent(ui, onIntent = like::send)
-}
-```
-
-The receiver offers `install`, `installSaved`, `handleEffects { }`, `onEffectFailed { }`, `capsaScope`, and `expose`. The two ways don’t mix: a lambda that installs and also returns a `CapsaComposable`, or returns anything but a class or a handle, throws at once.
+The runtime starts when the constructor ends, or earlier on the first `send` or access to `effects`, so install everything first. Decisions run on the thread of `viewModelScope`, the main thread. Works run on `Dispatchers.Default`.
 
 ## How long the runtime lives
 
-`rememberCapsa` creates the runtime once for its place in the composition, and the rest follows on its own:
+A `CapsaViewModel` lives as long as its `ViewModelStore`, like any view model. `rememberCapsa` creates the runtime once for its place in the composition:
 
 - **Keys.** What the lambda reads is fixed when it runs, as with `viewModel { }`. Pass the values that should create a new runtime as `keys`: `rememberCapsa(id) { … }`. A new key stops the old runtime and its works.
-- **Rotation.** `retain` keeps the runtime through a configuration change on Android, and the works keep running. iOS, macOS, and the desktop don’t recreate the composition.
-- **The death of the process.** `installSaved` writes its snapshots into the saveable state registry, the store of `rememberSaveable`. The slices come back when the screen is created again. Without a registry the capability works and nothing is saved.
-- **The end of the screen.** When the screen leaves the composition for good, the runtime and its works stop.
-- **The `Application`, never the activity.** The runtime outlives the activity on Android. Pass `LocalContext.current.applicationContext as Application` to the class, never the activity or its `Context`, or the old activity leaks after a rotation.
-
-A `CapsaViewModel` lives as long as its `ViewModelStore`, the same as any view model.
+- **Rotation.** `retain` keeps the runtime and its works through a configuration change on Android. iOS, macOS, and the desktop don’t recreate the composition.
+- **The death of the process.** `installSaved` writes its snapshots into the saveable state registry, see [Saving state](Saving-state).
+- **The end of the screen.** When the screen leaves the composition and no `RetainedValuesStore` keeps the runtime, the runtime and its works stop.
+- **The `Application`, never the activity.** On Android the runtime outlives the activity through a rotation. Pass `LocalContext.current.applicationContext as Application` to the class, never the activity or its `Context`, or the old activity leaks after a rotation.
 
 ### The back stack
 
@@ -183,7 +179,7 @@ NavDisplay(
 )
 ```
 
-## Effects on the screen
+## Effects and visibility
 
 `CollectEffects` handles the effects of a host while the screen is at least `STARTED`:
 
@@ -191,16 +187,9 @@ NavDisplay(
 CollectEffects(like.effects, effectHandlers { on<ShowLikeError> { onLikeError() } })
 ```
 
-- Below `STARTED` it stops collecting, and the effects wait in the buffer. So a navigation effect from the background runs when the screen comes back.
-- `effects` has one consumer. Collect it once per screen: two collectors split the effects between them.
-- An effect without a handler, or a handler that throws, goes to the error policy: a debug build crashes, a release build logs it.
-- A handler is synchronous. For async work, launch a coroutine in it, or better, describe the work in the capability.
+Collect `effects` once per screen: it has one consumer. [Effects](Effects#on-the-screen) covers the buffer, the handlers in the host, and the failures.
 
-[Effects](Effects) covers the handlers in the host and the failures.
-
-## When the screen is visible
-
-Nobody reports visibility by hand. The runtime counts the screen as visible while someone collects a slice, a projection, or `effects`, and the app is in the foreground. `collectAsStateWithLifecycle()` and `CollectEffects` stop below `STARTED`, so the back stack and the background hide the screen, and streams with `whileVisible` pause. [Streams](Streams#when-the-screen-is-visible) explains the details and the traps.
+Nobody reports visibility by hand. The screen counts as visible while someone collects a slice, a projection, or `effects` and the app is in the foreground, so streams with `whileVisible` pause on the back stack and in the background. [Streams](Streams#when-the-screen-is-visible) explains the details and the traps.
 
 ## Slot
 
@@ -216,7 +205,7 @@ val likeSlot = Slot<LikeUi> { ui, onIntent, modifier ->
 }
 ```
 
-A screen calls it as `likeSlot(ui, onIntent = like::send)`. Use a slot only at a real boundary: a shared host, several UI implementations, or a public module. Inside one screen, a plain composable does the job.
+A screen calls it as `likeSlot(ui, onIntent = like::send)`. Use a slot only at a real boundary: a shared host, several UI implementations, or a public module. Inside one screen, a plain composable is enough.
 
 ## SwiftUI
 
