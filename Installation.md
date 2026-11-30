@@ -120,10 +120,12 @@ The Kotlin Multiplatform wizard adds `js` and `wasmJs` to a new project. Keep th
 
 ```kotlin
 // build.gradle.kts of a module with js or wasmJs
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 kotlin {
     // Every target but the web: Android, iOS, macOS, and the JVM.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("capsa") {

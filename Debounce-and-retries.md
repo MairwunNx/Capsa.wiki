@@ -1,6 +1,6 @@
 # Debounce and retries
 
-Two parameters of a work change when its request leaves. `debounce` waits for a pause in the user’s input, so fast typing sends one request instead of ten. `retry` repeats a failed request with a growing pause, so a short network glitch never reaches the user. Both are data in the work: the runtime does the waiting, and the capability stays a pure function.
+Two parameters of a work change when its request leaves. `debounce` waits for a pause in the user’s input, so fast typing sends one request instead of ten. `retry` repeats a failed request with a growing pause, so a glitch shorter than the retries never reaches the user. Both are data in the work: the runtime does the waiting, and the capability stays a pure function.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/Capsa/master/docs/images/debounce-retry-dark.svg">
@@ -21,13 +21,13 @@ val works = object {
 The work waits for `debounce` and only then calls its block. Together with `WorkPolicy.Latest`, the default, that is a debounce: every character starts the work again, and the new start cancels the wait of the old one. The request leaves once, 300 ms after the user stopped typing.
 
 - The wait is part of the work, so a `cancel` by the key cancels the wait too. A blank query in the search sends nothing.
-- With `KeepExisting` the first start wins, and the later characters are ignored. A debounce needs `Latest`.
+- With `KeepExisting` the first start wins, and the runtime ignores the later characters. A debounce needs `Latest`.
 - `stream` has no `debounce`. Debounce the flow inside its block, for example with `debounce` from kotlinx.coroutines.
 - A `delay` at the start of the block works too, but it hides the pause from a reader. The parameter shows up in the signature and in the `toString()` of the work: `Work(search, Latest, debounce=300ms)`.
 
 ### Loading after the pause
 
-The search above shows its loader with the first character. A screen that keeps the old results while the user types takes two works: one that only waits and one that loads.
+The search of the demo shows its loader with the first character. A screen that keeps the old results while the user types takes two works: one that only waits and one that loads.
 
 ```kotlin
 data class QueryPaused(val query: String) : SearchSignal
@@ -49,7 +49,7 @@ onIntent<QueryChanged> { state, changed ->
 onSignal<QueryPaused> { state, paused -> Decision(state = state.copy(results = Load.Loading), work = works.search(paused.query)) }
 ```
 
-The reactions to `ResultsLoaded` and `SearchFailed` stay as in the search above. Every character restarts `PAUSE`, so `QueryPaused` comes only for the text the user stopped at. A request that already runs keeps going while the user types. The next `QueryPaused` restarts `SEARCH`, and the runtime drops the old answer.
+The reactions to `ResultsLoaded` and `SearchFailed` stay as in the search on [Work and cancellation](Work-and-cancellation#a-work). Every character restarts `PAUSE`, so `QueryPaused` comes only for the text the user stopped at. A request that already runs keeps going while the user types. The next `QueryPaused` restarts `SEARCH`, and the runtime drops the old answer.
 
 ## Retries
 

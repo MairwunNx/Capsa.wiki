@@ -40,7 +40,7 @@ Capsa is a preview until `1.0.0`: every `0.x` release may still change the API. 
 
 ## Will a bug in a capability crash my app?
 
-In a debug build, yes, at once, so you see it while you write it. In a release build, no: Capsa logs the error with the last events of the screen and keeps the last good state. [Errors and crash-free release](Errors-and-crash-free-release) shows both.
+In a debug build, yes, at once, so you see it while you write it. In a release build, no: Capsa logs the error with the last events of the screen and keeps the last good state. The JVM has no debug flag to read, so there Capsa stays crash-free until you set `Capsa.failFast`. [Errors and crash-free release](Errors-and-crash-free-release) shows both.
 
 ## Can my coding agent write Capsa screens?
 

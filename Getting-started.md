@@ -182,7 +182,7 @@ class CounterTest {
 ```
 
 - `inCapabilityScope` gives the test the scope to create the capability.
-- `replay` feeds facts straight into the capability and returns the slice after them. It runs no works, so it fits a pure decision like this one.
+- `replay` feeds facts straight into the capability and returns a `Replay` with the slice after them in `state`. It runs no works, so it fits a pure decision like this one.
 - `capsaHarness` runs the real runtime on virtual time. `append` only queues a fact, and `runCurrent()` handles what is due.
 
 Run the tests with `./gradlew jvmTest`, or with `./gradlew allTests` on every target.

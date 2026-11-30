@@ -28,7 +28,7 @@ The time of a fact stays the same with one capability or ten, and `decide` stays
 
 - **A keystroke with a debounce** cancels the waiting request and starts a new one: a fact, a cancellation, and a new coroutine with a timer. That is the price of “search as you type” without races, and Capsa pays it once per keystroke.
 - **A stream** costs about 1.9 µs per signal on the phone: each value becomes a fact and goes through `decide`. A stream that ticks once a second or pages a list never shows up. A sensor at hundreds of values a second deserves a `sample` or `conflate` on the flow before the work.
-- **A violation report** renders the last 32 facts and builds an exception with a stack trace. It happens only when a screen has a bug, and the debug build crashes on it anyway.
+- **A violation report** renders the last 32 events and builds an exception with a stack trace. It happens only when a screen has a bug, and the debug build crashes on it anyway.
 
 On Kotlin/Native a debounced keystroke costs more than on the phone: the timer of `delay` and its cancellation are slow there. It still stays under 0.2 ms, about 1 % of a frame.
 
@@ -36,7 +36,7 @@ On Kotlin/Native a debounced keystroke costs more than on the phone: the timer o
 
 The demo app ran on the Pixel 3 XL as a release build with its baseline profile, 20 times per scenario:
 
-| Scenario | Frames | CPU time of a frame, P50 / P90 / P99 | Slowest frame vs. the deadline |
+| Scenario | Frames | CPU time of a frame, P50 / P90 / P99 | Slowest frame against the deadline |
 |---|---:|---|---:|
 | Search: fast typing, each character a new query | 62 | 3.3 / 5.3 / 6.8 ms | 9.9 ms early |
 | Clock: a stream ticks for five seconds | 4 | 9.0 / 12.0 / 12.4 ms | 2.7 ms early |
@@ -52,7 +52,7 @@ No frame came late, not even the slowest one in a hundred. Fast typing cancels a
 
 ## How I measured
 
-- **The JVM and Kotlin/Native.** `kotlin/capsa-benchmarks` runs the operations above with kotlinx-benchmark: JMH on the JVM, its native runner on `macosArm64`. Every release compares the JVM numbers with a baseline and stops when one got more than 25 % slower.
+- **The JVM and Kotlin/Native.** `kotlin/capsa-benchmarks` runs the operations of [What a fact costs](#what-a-fact-costs) with kotlinx-benchmark: JMH on the JVM, its native runner on `macosArm64`. Every release compares the JVM numbers with a baseline and stops when one got more than 25 % slower.
 - **Android.** `kotlin/capsa-benchmarks-android` runs the same benchmark classes in ART with androidx.benchmark, on a release build compiled ahead of time. `kotlin/samples/macrobenchmark` measures the frames and the start of the demo app. `tools/device_bench.sh` runs both on a phone over USB and writes the results to [`results/pixel-3-xl.json`](https://github.com/MairwunNx/Capsa/blob/master/kotlin/capsa-benchmarks-android/results/pixel-3-xl.json).
 - **The tests on a phone.** `installSaved` goes through a real `Bundle` and a `Parcel`, and a `Slot` draws and takes taps in a real window.
 

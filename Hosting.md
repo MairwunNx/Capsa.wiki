@@ -64,8 +64,8 @@ fun ProfileScreen(onSaved: () -> Unit) {
 | Member | What it does |
 |---|---|
 | `CapsaViewModel(logger, savedStateHandle, config)` | All optional. `savedStateHandle` is needed only for `installSaved` |
-| `install(capability)` | Installs a capability and returns its slice as a `StateFlow`. Only while the constructor runs |
-| `installSaved(capability, saver, key)` | The same, and keeps a snapshot of the slice in the `SavedStateHandle`, see [Saving state](Saving-state) |
+| `install(capability)` | Protected: installs a capability and returns its slice as a `StateFlow`. Only while the constructor runs |
+| `installSaved(capability, saver, key)` | Protected: the same, and keeps a snapshot of the slice in the `SavedStateHandle`, see [Saving state](Saving-state) |
 | `send(intent)` | Hands an intent from the UI to the runtime. Any thread |
 | `signal(signal)` | Protected: hands an outside signal to the runtime, such as the result of another screen. See [Communication](Communication) |
 | `effects` | The effects the view model didn’t handle itself, for the screen. One consumer |
@@ -73,7 +73,7 @@ fun ProfileScreen(onSaved: () -> Unit) {
 | `onEffectFailed(effect, error)` | Protected: what happens when such a handler throws |
 | `capsaScope` | Protected: the scope for projections, with the error policy of Capsa |
 
-The runtime starts when the constructor ends, or earlier on the first `send` or access to `effects`. So install everything first. Decisions run on the thread of `viewModelScope`, the main thread, and works on `Dispatchers.Default`.
+The runtime starts when the constructor ends, or earlier on the first `send` or access to `effects`. So install everything first. Decisions run on the thread of `viewModelScope`, the main thread. Works run on `Dispatchers.Default`.
 
 ## `rememberCapsa` with a class
 

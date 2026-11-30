@@ -80,7 +80,7 @@ So when you read a capability, its type tells you everything it can say. Every s
 - The runtime runs it once, before any other fact. The bootstraps of a screen run in the order of installation, then the signals they send, and only then the first fact from the UI.
 - It gets the initial slice, or the restored one after the process died. Works don’t survive the death of the process, so the bootstrap starts them again. Skip what the slice already holds: `work = works.load().takeIf { state.celsius == Load.Loading }`.
 - It doesn’t wait for its works. They run on their own, and their answers come later as signals.
-- A rotation or a return from the back stack doesn’t run it again. To refresh on return, use an intent from the UI or a stream with `whileVisible`, see [Streams](Streams).
+- A rotation doesn’t run it again, and neither does a return from the back stack while the host keeps the runtime: a view model always does, `rememberCapsa` only inside a `RetainedValuesStore`, see [Hosting](Hosting#the-back-stack). To refresh on return, use an intent from the UI or a stream with `whileVisible`, see [Streams](Streams).
 - A capability has at most one bootstrap, and one with nothing to start has none.
 
 ## Reactions

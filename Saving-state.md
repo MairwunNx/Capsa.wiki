@@ -63,7 +63,7 @@ The snapshot is a `@Serializable` class, so the module needs the kotlinx.seriali
 
 Keep what the user did on the screen: the text in the fields, a chosen tab, a picked filter. Leave out the rest:
 
-- **Data from the network.** It’s cheaper and fresher to load again. The bootstrap does that, see below.
+- **Data from the network.** It’s cheaper and fresher to load again. The bootstrap does that, see [How it works](#how-it-works).
 - **Requests in flight.** The form keeps neither `sending` nor `error`. A work doesn’t survive the death of the process, so a restored `sending = true` would show a spinner forever.
 - **Anything big.** Saved state on Android goes through a small buffer, and too much of it crashes the app with `TransactionTooLargeException`. Keep ids, not lists.
 
@@ -86,7 +86,7 @@ The same `installSaved(capability, saver, key)` works in a `CapsaComposable` cla
 
 ## On each platform
 
-- **Android** saves the state when the app goes to the background and hands it back after the system ends the process. The video above shows it: during the pause the system ends the app, and the form comes back with its input.
+- **Android** saves the state when the app goes to the background and hands it back after the system ends the process. The Android video at the top of the page shows it: during the pause the system ends the app, and the form comes back with its input.
 - **iOS.** Compose Multiplatform keeps saved state only in memory, so an app that iOS ends in the background would start empty. The demo stores the root saveable state registry in `@SceneStorage` itself: see `SceneState.kt` and `ContentView.swift` in [the samples](https://github.com/MairwunNx/Capsa/tree/master/kotlin/samples). iOS drops the stored state when the user closes the app in the switcher.
 - **The desktop** has no saved state. The input lives while the window is open.
 

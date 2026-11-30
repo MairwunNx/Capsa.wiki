@@ -38,7 +38,7 @@ class NotePorts(val note: () -> Flow<Note>, val setStarred: suspend (starred: Bo
 
 ## Wiring
 
-The host creates the capabilities, so it wires the ports. The demo passes functions of its fake server by reference:
+The host creates the capabilities, so it wires the ports. The demo wraps the functions of its fake server in lambdas:
 
 ```kotlin
 class NoteViewModel(id: Int) : CapsaViewModel() {
@@ -89,7 +89,7 @@ fun `a failed request shows the error`() = runTest {
 }
 ```
 
-No mock library is needed: a port is a constructor with functions. [Testing](Testing) has more.
+You need no mock library: a port is a constructor with functions. [Testing](Testing) has more.
 
 ## Read next
 

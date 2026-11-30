@@ -339,7 +339,7 @@ class ClockViewModelTest {
 ```
 
 - `capsaViewModel { … }` replaces `Dispatchers.Main`, where the view model makes decisions, and its work dispatcher with the clock of the test. It keeps the app in the foreground on every platform and creates the view model. When the test ends, it clears the view model and brings everything back, so the test needs no `@AfterTest`.
-- `collectAsScreen(flow)` collects the time as a shown screen does. Without a collector the runtime counts the screen as hidden, and streams with `whileVisible` never start: the time stays `00:00`. Cancel the returned job to hide the screen.
+- `collectAsScreen(flow)` collects the time as a shown screen does. Without a collector the runtime counts the screen as hidden, and streams with `whileVisible` never start: the time stays `00:00`. Cancel the returned job to hide the screen: streams with `whileVisible` stop after the grace of the view model, one second by default.
 
 A view model with a config of its own builds it on `defaultConfig()`, as [Streams](Streams) shows, or the work dispatcher of the test won’t reach it.
 

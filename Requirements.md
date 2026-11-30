@@ -7,7 +7,7 @@ Capsa runs wherever its five targets run: Android, iOS on devices and on the App
 | What | Minimum | Where it comes from |
 |---|---|---|
 | Kotlin | 2.4 | Capsa builds with Kotlin 2.4.21. Its API uses context parameters, which are stable since Kotlin 2.4 |
-| Android | API 23, Android 6.0 | Every module sets `minSdk = 23`: the Compose runtime and AndroidX lifecycle that Capsa builds on don’t go lower |
+| Android | API 23, Android 6.0 | Every Android module sets `minSdk = 23`: the Compose runtime and AndroidX lifecycle that Capsa builds on don’t go lower |
 | JVM | 17 | Capsa compiles to Java 17 bytecode, the version Android Gradle Plugin 9.5 asks for. The desktop needs JDK 17 or newer |
 | iOS | 15.0 | Kotlin/Native 2.4 links `iosArm64` and `iosSimulatorArm64` for iOS 15.0 and later by default. Compose Multiplatform 1.12.2 alone would allow iOS 14 |
 | macOS | 12.0, or 13 with `capsa-compose` | Kotlin/Native 2.4 links `macosArm64` for macOS 12.0 and later. Compose Multiplatform 1.12.2 needs macOS 13 |

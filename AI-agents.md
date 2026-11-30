@@ -26,7 +26,7 @@ In a terminal, pass the prompt straight to the agent: `claude "â€¦"`, `codex "â€
 | `capsa-new` | Writes a new screen or a new capability from scratch, with its tests |
 | `capsa-review` | Checks code, a diff, or a branch against the rules of CSA and lists each violation with its file and line |
 
-Each command first checks that the project builds with Gradle and Kotlin. On another platform it says so and stops. Before a big change, `capsa-migrate` and `capsa-new` show a plan and ask for the host of the screen. `capsa-migrate` lists the bugs it found in your old code and fixes none of them without asking.
+Each command first checks that the project builds with Gradle and Kotlin. On another platform it says so and stops. Before a big change, `capsa-migrate` and `capsa-new` show a plan. When you name no host and the module uses Compose, they ask for one. `capsa-migrate` lists the bugs it found in your old code and fixes none of them without asking.
 
 ## Install the skills
 

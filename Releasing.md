@@ -6,7 +6,7 @@ This page is for those who work on Capsa itself: how a version gets out, what ch
 
 One SemVer covers the whole repository: every Maven module and the plugin for agents. The tag is `vX.Y.Z`. Until `1.0.0` every version is a preview, and the API may still change.
 
-The plugin has no `version` in `plugin.json`. Claude Code then takes the commit of the plugin’s folder, and users follow `master`. A version there would pin them to it until the next release, so the release refuses to run while `plugin.json` pins another version.
+The plugin has no `version` in `plugin.json`. Claude Code then takes the commit of the plugin’s folder, and users follow `master`. A version there would pin them to it until the next release, so the release refuses to run while `plugin.json` or `marketplace.json` pins another version.
 
 ## Release a version
 
@@ -27,7 +27,7 @@ The `changelog` field of the workflow replaces the section of `CHANGELOG.md` whe
 2. **Builds and tests** every library with `-PcapsaVersion`, runs detekt, ktlint, and the coverage bound.
 3. **Runs the full benchmarks** and compares them with the baseline of the runner’s processor. A release more than 25 % slower stops here.
 4. **Publishes every module to Maven Central** and waits until `repo1.maven.org` serves `capsa-core`.
-5. **Creates the tag and the GitHub release** `Capsa X.Y.Z` with the notes and `capsa-skills.zip`, the archive that `tools/install-skills.sh` downloads. A `0.x` version goes out as a pre-release.
+5. **Creates the tag and the GitHub release** `Capsa X.Y.Z` with the notes and `capsa-skills.zip`, the archive that `tools/install-skills.sh` downloads. A `0.x` version or a version with a suffix goes out as a pre-release.
 6. **Writes the version** into the dependency block of both READMEs and of the [Installation](Installation) page of this wiki, and pushes them. A version with a suffix, such as `1.0.0-rc.1`, leaves them alone. If the wiki refuses the push, the run only warns, and you write the version into `Installation` by hand.
 
 The demo app ships nowhere, so the release leaves it out. CI builds it on every push.
@@ -76,7 +76,7 @@ Update a baseline on purpose only, in a commit of its own, `perf(bench): new bas
 
 `autopilot.yml` runs Claude every Monday at 03:00 UTC on `macos-latest`. It moves every dependency to its newest stable version with the `update-deps` skill and checks the result with the full build, the iOS link, and the benchmarks against a run on the old versions. Then it pushes to `master`.
 
-When the update reaches Maven Central, the autopilot writes a new patch section to `CHANGELOG.md` and releases it with the workflow above. That’s the standing go-ahead for a patch. A section that was there before stays yours: the autopilot never releases it. With nothing behind, it ends without a commit.
+When the update reaches Maven Central, the autopilot writes a new patch section to `CHANGELOG.md` and releases it with `release.yml`. That’s the standing go-ahead for a patch. A section that was there before stays yours: the autopilot never releases it. With nothing behind, it ends without a commit.
 
 The autopilot keeps what limits users where it is: `minSdk`, the Kotlin API and language version, the iOS deployment target, and the JVM toolchain. Its token can’t change `.github/workflows/`, so it only lists the Actions that fell behind, and you update them by hand.
 

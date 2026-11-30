@@ -103,7 +103,7 @@ Keep an observer fast. The runtime calls it on the coroutine that processes fact
 
 ## In tests
 
-The harness of `capsa-test` is an observer too. It gives a test the handled facts as `harness.facts` and the works as `harness.workEvents`: `Started`, `Cancelled`, `Failed`, and `Dropped`. [Testing](Testing#work-events) shows them at work.
+The harness of `capsa-test` is an observer too. It gives a test every fact as `harness.facts` and the works as `harness.workEvents`: `Started`, `Cancelled`, `Failed`, and `Dropped`. [Testing](Testing#work-events) shows them at work.
 
 ## Read next
 
