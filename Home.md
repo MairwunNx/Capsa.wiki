@@ -1,6 +1,6 @@
 # 📦 Capsa
 
-Capsa builds a screen from small capabilities. Each one owns a slice of the screen’s state and declares its async work as data: the runtime starts that work, cancels it, and drops stale results. It runs on Android, iOS, macOS, and the JVM.
+Capsa is the Kotlin Multiplatform engine for [Capability Slice Architecture](https://github.com/MairwunNx/Capability-Slice-Architecture): screens of small capabilities, each with its own slice of state. It runs on Android, iOS, macOS, and the JVM.
 
 A whole counter screen:
 
