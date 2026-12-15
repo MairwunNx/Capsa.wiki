@@ -83,7 +83,7 @@ Two screens have two runtimes, and a fact of one never reaches the other. They s
   </tr>
 </table>
 
-<sub>The details and the list never talk: they share the store of notes. Click a video to watch it in full size.</sub>
+<sub>The details and the list never talk: they share the store of notes.</sub>
 
 The details of a note star it in the store:
 

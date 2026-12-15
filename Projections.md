@@ -34,7 +34,7 @@ The host keeps the slice private and gives the screen only `ui`, so the slice’
   </tr>
 </table>
 
-<sub>Two capabilities, one UI model: the projection joins the weather and the tasks. Click a video to watch it in full size.</sub>
+<sub>Two capabilities, one UI model: the projection joins the weather and the tasks.</sub>
 
 ```kotlin
 data class DashboardUi(val weather: String, val tasks: String, val loading: Boolean)

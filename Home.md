@@ -1,4 +1,4 @@
-# 📦 Capsa
+# Capsa
 
 Capsa is the Kotlin Multiplatform engine for [Capability Slice Architecture](https://github.com/MairwunNx/Capability-Slice-Architecture): screens of small capabilities, each with its own slice of state. It runs on Android, iOS, macOS, and the JVM.
 

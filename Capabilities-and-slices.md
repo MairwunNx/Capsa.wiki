@@ -51,7 +51,7 @@ From the top: the slice, the signals the capability owns, its ports, the key of 
   </tr>
 </table>
 
-<sub>The dashboard: the weather, the tasks, and a refresh button that tells both to load again. Click a video to watch it in full size.</sub>
+<sub>The dashboard: the weather, the tasks, and a refresh button that tells both to load again.</sub>
 
 ## Slices
 

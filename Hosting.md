@@ -79,7 +79,7 @@ fun LikeScreen(onLikeError: () -> Unit) {
   </tr>
 </table>
 
-<sub>The like screen runs on <code>rememberCapsa</code> with a class, without a view model. Click a video to watch it in full size.</sub>
+<sub>The like screen runs on <code>rememberCapsa</code> with a class, without a view model.</sub>
 
 The body has the same `install`, `installSaved`, `handleEffects()`, and `capsaScope` as a `CapsaViewModel`, so a screen moves between the two without changes. The constructor runs once, and the runtime starts right after it, on the main thread. Decisions run on `Dispatchers.Main.immediate`, works on `Dispatchers.Default`.
 

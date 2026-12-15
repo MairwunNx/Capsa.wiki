@@ -51,7 +51,7 @@ fun ProfileScreen() {
   </tr>
 </table>
 
-<sub>On Android the system ends the app during the pause, so the video shows only the launcher there. The input still comes back. Click a video to watch it in full size.</sub>
+<sub>On Android the system ends the app during the pause, so the video shows only the launcher there. The input still comes back.</sub>
 
 The snapshot is a `@Serializable` class, so the module needs the kotlinx.serialization plugin, see [Installation](Installation). `SliceSaver<S, P>` has three members:
 

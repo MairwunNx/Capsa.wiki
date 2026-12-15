@@ -30,7 +30,7 @@ onSignal<LikeFailed> { state, _ ->
   </tr>
 </table>
 
-<sub>The capability sends <code>ShowLikeError</code>, and the screen turns it into a snackbar. Click a video to watch it in full size.</sub>
+<sub>The capability sends <code>ShowLikeError</code>, and the screen turns it into a snackbar.</sub>
 
 Name what must happen, not how: `ShowLikeError`, not `ShowSnackbar("Couldn’t save the like")`. The screen picks the words. An effect that carries data names it in domain terms: `data class OpenNote(val id: Int) : Effect`.
 

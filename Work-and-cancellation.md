@@ -68,7 +68,7 @@ fun search(ports: SearchPorts): Capability<SearchSlice> = capability<SearchSlice
   </tr>
 </table>
 
-<sub>Every letter restarts the request, and a slow result for an old query never replaces the new results. Click a video to watch it in full size.</sub>
+<sub>Every letter restarts the request, and a slow result for an old query never replaces the new results.</sub>
 
 The pause before the request, `debounce`, and `retry` live on [Debounce and retries](Debounce-and-retries).
 

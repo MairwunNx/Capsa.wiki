@@ -13,7 +13,7 @@ A bug in a capability shouldn’t cost the user the app. Capsa crashes a debug b
   </tr>
 </table>
 
-<sub>A release build: the bug in <code>decide</code> doesn’t crash the app, and the counter goes on. Click a video to watch it in full size.</sub>
+<sub>A release build: the bug in <code>decide</code> doesn’t crash the app, and the counter goes on.</sub>
 
 ## Debug crashes, release survives
 

@@ -61,7 +61,7 @@ The block returns a `Flow` of the capability’s signals, and every value reache
   </tr>
 </table>
 
-<sub>In the background the runtime stops the stream, and the clock goes on from the same second. Click a video to watch it in full size.</sub>
+<sub>In the background the runtime stops the stream, and the clock goes on from the same second.</sub>
 
 A flow from the data layer fits the same way. The list of notes in the demo follows the store of notes through its port:
 

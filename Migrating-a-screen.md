@@ -133,7 +133,7 @@ This is the whole search of the demo. [Work and cancellation](Work-and-cancellat
   </tr>
 </table>
 
-<sub>The search of the demo app, built on this capability. Click a video to watch it in full size.</sub>
+<sub>The search of the demo app, built on this capability.</sub>
 
 ## 5. A host with the old members
 

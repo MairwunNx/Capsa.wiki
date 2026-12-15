@@ -101,8 +101,6 @@ fun CounterContent(state: CounterSlice, onIntent: (Intent) -> Unit) {
   </tr>
 </table>
 
-<sub>Click a video to watch it in full size.</sub>
-
 ### In a view model
 
 If your project already creates view models, extend `CapsaViewModel`. It is an AndroidX `ViewModel` and works on Android, iOS, and the desktop. Your subclass installs the capability in its constructor:
